@@ -6,10 +6,12 @@ const Review = require('../models/Review');
 const CarAlert = require('../models/CarAlert');
 const DiscountSubscriber = require('../models/DiscountSubscriber');
 const { escapeRegex } = require('../middleware/securityMiddleware');
-const { ACTIVE_BOOKING_STATUSES, busyNowMap, decorateCar, lockUser } = require('../utils/carAvailability');
+const {
+  ACTIVE_BOOKING_STATUSES, busyNowMap, decorateCar, lockUser, maintenanceBlockFilter,
+} = require('../utils/carAvailability');
 const { bookingView, cancelBooking } = require('../utils/bookingLifecycle');
 const { recomputeCarRating } = require('../utils/ratings');
-const { TIME_ZONE, todayIST, todayStart } = require('../utils/dates');
+const { TIME_ZONE, todayIST, todayStart, addDays } = require('../utils/dates');
 
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const IST_OFFSET_MS = 330 * 60 * 1000; // India has no daylight saving
@@ -70,7 +72,7 @@ exports.getDashboardStats = async (req, res) => {
         .populate('car', 'name company')
         .lean(),
       Car.countDocuments(),
-      Car.countDocuments({ status: 'Maintenance' }),
+      Car.countDocuments(maintenanceBlockFilter(today, addDays(today, 1))),
       busyNowMap(),
       User.countDocuments({ role: 'user' }),
     ]);
@@ -80,13 +82,13 @@ exports.getDashboardStats = async (req, res) => {
 
     // Cars by effective status: maintenance, out on a booking today, or free
     const rentedCars = busy.size
-      ? await Car.countDocuments({ _id: { $in: [...busy.keys()] }, status: { $ne: 'Maintenance' } })
+      ? await Car.countDocuments({ _id: { $in: [...busy.keys()] }, $nor: [maintenanceBlockFilter(today, addDays(today, 1))] })
       : 0;
 
     // Top 5 cars by bookings (cancelled ones not counted); topped up with other cars if fewer have bookings.
     // Each carries the same effective status as GET /api/cars (status, adminStatus, bookedNow, nextFreeDate).
     const topIds = stats.topCars.map((t) => t._id);
-    const carFields = 'name company type dailyRate status images averageRating totalReviews';
+    const carFields = 'name company type dailyRate status maintenanceFrom maintenanceTo images averageRating totalReviews';
     const topDocs = await Car.find({ _id: { $in: topIds } }).select(carFields).lean();
     const countById = Object.fromEntries(stats.topCars.map((t) => [String(t._id), t.bookingCount]));
     let topCars = topDocs

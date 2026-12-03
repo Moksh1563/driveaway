@@ -10,6 +10,7 @@ import { CarGridSkeleton } from '../components/ui/Skeletons';
 import { LAYOUT, sheetMotion, sheetScrimMotion, viewSwap } from '../theme/motion';
 import useFocusTrap from '../hooks/useFocusTrap';
 import useDebounced from '../hooks/useDebounced';
+import { MAX_DAYS_AHEAD, MAX_TRIP_DAYS, addDays, isDay, todayIST, tripDays } from '../utils/dates';
 
 const TYPES = ['All', ...PAINT_ORDER];
 const FUELS = ['All', 'Petrol', 'Diesel', 'Electric', 'Hybrid'];
@@ -58,6 +59,11 @@ export default function FleetPage() {
     from: searchParams.get('from') || '',
     to: searchParams.get('to') || '',
   };
+  // Both trip dates set and sensible: the fleet then shows only cars free on every one of those days
+  const tripDates = isDay(trip.from) && isDay(trip.to) && tripDays(trip.from, trip.to) > 0 && tripDays(trip.from, trip.to) <= MAX_TRIP_DAYS
+    ? { from: trip.from, to: trip.to }
+    : null;
+  const today = todayIST();
   useEffect(() => {
     if (trip.location || trip.from || trip.to) {
       try { sessionStorage.setItem('driveaway_trip', JSON.stringify(trip)); } catch { /* storage unavailable */ }
@@ -74,6 +80,8 @@ export default function FleetPage() {
   const sheetRef = useRef(null);
 
   const filters = useMemo(() => readFilters(searchParams), [searchParams]);
+  const tripFrom = tripDates?.from || '';
+  const tripTo = tripDates?.to || '';
 
   /** Write filter changes to the URL. Replace, not push: Back leaves the fleet instead of undoing a filter. */
   const setParams = useCallback((changes) => {
@@ -129,6 +137,7 @@ export default function FleetPage() {
         if (filters.minPrice) params.minPrice = filters.minPrice;
         if (filters.maxPrice) params.maxPrice = filters.maxPrice;
         if (filters.search) params.search = filters.search;
+        if (tripFrom && tripTo) Object.assign(params, { from: tripFrom, to: tripTo });
 
         const { data } = await api.get('/cars', { params, signal: controller.signal });
         const pages = data.totalPages || 1;
@@ -149,9 +158,33 @@ export default function FleetPage() {
     };
     fetchCars();
     return () => controller.abort();
-  }, [filters, reloadKey]);
+  }, [filters, tripFrom, tripTo, reloadKey]);
 
   const updateFilter = (key, value) => setParams({ [key]: value, page: null });
+
+  /** Change the trip dates in the URL (kept apart from the filters: booking pre-fills from them). */
+  const setTripDates = (changes) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      const from = 'from' in changes ? changes.from : next.get('from') || '';
+      let to = 'to' in changes ? changes.to : next.get('to') || '';
+      // A pickup moved past the return pushes the return to the next day
+      if (isDay(from) && isDay(to) && to <= from) to = addDays(from, 1);
+      for (const [key, value] of [['from', from], ['to', to]]) {
+        if (value) next.set(key, value);
+        else next.delete(key);
+      }
+      next.delete(PARAM.page);
+      return next;
+    }, { replace: true });
+  };
+  const clearTripDates = () => {
+    setTripDates({ from: '', to: '' });
+    try {
+      const saved = JSON.parse(sessionStorage.getItem('driveaway_trip') || '{}');
+      sessionStorage.setItem('driveaway_trip', JSON.stringify({ ...saved, from: '', to: '' }));
+    } catch { /* storage unavailable */ }
+  };
 
   // Clears the filters and sort; the trip details (hub, dates) carried from the home page stay
   const clearFilters = () => setParams({ type: null, fuelType: null, transmission: null, minPrice: null, maxPrice: null, search: null, sort: null, page: null });
@@ -200,6 +233,32 @@ export default function FleetPage() {
   // render and the price inputs would lose focus after each keystroke.
   const renderFilterPanel = () => (
     <div className="space-y-8">
+      <fieldset>
+        <legend className="field-label">Trip dates</legend>
+        <div className="grid grid-cols-2 gap-2">
+          <label>
+            <span className="mb-1 block text-xs text-muted">Pickup</span>
+            <input type="date" min={today} max={addDays(today, MAX_DAYS_AHEAD)} value={isDay(trip.from) ? trip.from : ''} onChange={(e) => setTripDates({ from: e.target.value })} className="field" />
+          </label>
+          <label>
+            <span className="mb-1 block text-xs text-muted">Return</span>
+            <input
+              type="date"
+              min={isDay(trip.from) ? addDays(trip.from, 1) : addDays(today, 1)}
+              max={isDay(trip.from) ? addDays(trip.from, MAX_TRIP_DAYS) : undefined}
+              value={isDay(trip.to) ? trip.to : ''}
+              onChange={(e) => setTripDates({ to: e.target.value })}
+              className="field"
+            />
+          </label>
+        </div>
+        <p className="mt-2 text-xs text-muted">
+          {tripDates ? 'Showing only cars free on every one of these days.' : 'Pick both dates to hide cars that are booked or in maintenance then.'}
+        </p>
+        {(trip.from || trip.to) && (
+          <button type="button" onClick={clearTripDates} className="mt-2 text-xs font-semibold underline underline-offset-2">Any dates</button>
+        )}
+      </fieldset>
       <fieldset>
         <legend className="field-label">Fuel</legend>
         <div className="flex flex-wrap gap-2">
@@ -251,7 +310,7 @@ export default function FleetPage() {
               <p className={`mt-3 ${typeSel ? '' : 'text-muted'}`} aria-live="polite">
                 {loading && 'Loading cars…'}
                 <span hidden={loading}>
-                  <CountUp value={totalCars} /> {totalCars === 1 ? 'car' : 'cars'}{typeSel ? ` in ${paint.name}` : ' across eight factory paints'}{activeFilterCount > (typeSel ? 1 : 0) ? ', matching your filters' : ''}.
+                  <CountUp value={totalCars} /> {totalCars === 1 ? 'car' : 'cars'}{typeSel ? ` in ${paint.name}` : ' across eight factory paints'}{activeFilterCount > (typeSel ? 1 : 0) ? ', matching your filters' : ''}{tripDates ? `, free ${fmtDate(tripDates.from)} to ${fmtDate(tripDates.to)}` : ''}.
                 </span>
               </p>
             </div>
@@ -361,9 +420,14 @@ export default function FleetPage() {
                 </m.div>
               ) : cars.length === 0 ? (
                 <m.div key="empty" variants={viewSwap} initial="initial" animate="animate" exit="exit" className="rounded-chip border border-dashed border-line p-12 text-center">
-                  <h2 className="font-wide font-black uppercase text-xl">No cars match</h2>
-                  <p className="mt-2 text-muted">Try another paint, or widen the price range.</p>
-                  <button type="button" onClick={clearFilters} className="btn-ink mt-6">Clear all filters</button>
+                  <h2 className="font-wide font-black uppercase text-xl">{tripDates ? 'No cars free then' : 'No cars match'}</h2>
+                  <p className="mt-2 text-muted">
+                    {tripDates ? 'Every matching car is booked or in maintenance on some of those days. Try other dates.' : 'Try another paint, or widen the price range.'}
+                  </p>
+                  <div className="mt-6 flex flex-wrap justify-center gap-3">
+                    {tripDates && <button type="button" onClick={clearTripDates} className="btn-ink">Show all dates</button>}
+                    {activeFilterCount > 0 && <button type="button" onClick={clearFilters} className={tripDates ? 'btn-line' : 'btn-ink'}>Clear all filters</button>}
+                  </div>
                 </m.div>
               ) : (
                 // The cards bring their own entrance (FleetGrid), so the results only fade on the way out

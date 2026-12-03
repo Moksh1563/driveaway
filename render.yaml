@@ -37,5 +37,10 @@ services:
         sync: false            # from Brevo: SMTP & API -> API keys
       - key: EMAIL_FROM
         sync: false            # the sender address you verified in Brevo
+      # Razorpay TEST mode (optional; both empty = the simulated test checkout). Only rzp_test_ keys are used.
+      - key: RAZORPAY_KEY_ID
+        sync: false            # Razorpay Dashboard (Test Mode) -> Account & Settings -> API Keys
+      - key: RAZORPAY_KEY_SECRET
+        sync: false            # the key secret shown with it; set it here, never in the repository
       - key: EMAIL_TEAM
         sync: false            # optional: where contact-form messages go (defaults to EMAIL_FROM)

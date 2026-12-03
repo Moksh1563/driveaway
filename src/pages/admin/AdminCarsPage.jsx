@@ -13,6 +13,7 @@ import { TableSkeleton } from '../../components/ui/Skeletons';
 import { EASE, listItem } from '../../theme/motion';
 import useDebounced from '../../hooks/useDebounced';
 import { ERROR_IN } from '../../components/booking/FieldError';
+import { isDay, maintenanceText, todayIST } from '../../utils/dates';
 
 // Search filters the fleet quietly: the query settles first (debounced), rows that drop out leave at
 // once, the rest glide up together a single time, and rows that match again fade in. Only a deleted
@@ -28,8 +29,6 @@ const iconPress = 'transition-[color,background-color,border-color,transform] du
 
 const TYPES = ['Hypercar', 'Supercar', 'Sports', 'Luxury', 'SUV', 'Sedan', 'Electric', 'Hatchback'];
 const FUELS = ['Petrol', 'Diesel', 'Electric', 'Hybrid'];
-// Admin-controlled status only: whether a car is booked is decided by booking dates
-const STATUSES = ['Available', 'Maintenance'];
 const CURRENT_YEAR = new Date().getFullYear();
 const MAX_UPLOAD_MB = 5;
 const UPLOAD_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif'];
@@ -39,18 +38,24 @@ const labelClass = 'text-xs font-bold text-muted uppercase tracking-wider mb-1 b
 const errorInputClass = 'border-danger focus:ring-danger/30';
 
 // Number fields stay strings while editing, so clearing a field never turns into 0
-const EMPTY_CAR = { name: '', company: '', type: 'Sedan', yearModel: String(CURRENT_YEAR), dailyRate: '', status: 'Available', fuelType: 'Petrol', transmission: 'Manual', seats: '5', luggage: 'Medium', mileage: '', description: '', images: { main: '', img1: '', img2: '', img3: '' } };
-const PAYLOAD_FIELDS = ['name', 'company', 'type', 'yearModel', 'dailyRate', 'status', 'fuelType', 'transmission', 'seats', 'luggage', 'mileage', 'description', 'images'];
+const EMPTY_CAR = { name: '', company: '', type: 'Sedan', yearModel: String(CURRENT_YEAR), dailyRate: '', status: 'Available', maintenanceFrom: '', maintenanceTo: '', fuelType: 'Petrol', transmission: 'Manual', seats: '5', luggage: 'Medium', mileage: '', description: '', images: { main: '', img1: '', img2: '', img3: '' } };
+const PAYLOAD_FIELDS = ['name', 'company', 'type', 'yearModel', 'dailyRate', 'status', 'maintenanceFrom', 'maintenanceTo', 'fuelType', 'transmission', 'seats', 'luggage', 'mileage', 'description', 'images'];
 
 const fmtDate = (d) => new Date(d).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short' });
 /** The status the admin set; an old stored 'Rented' counts as Available (bookings decide that now). */
 const adminStatusOf = (car) => car.adminStatus || (car.status === 'Maintenance' ? 'Maintenance' : 'Available');
 const asText = (v) => (v === undefined || v === null ? '' : String(v));
 
+// Maintenance is a from/to window. A stored 'Maintenance' without dates (older data) shows as
+// "until further notice" until the admin sets dates or clears it.
+const openMaintenance = (car) => Boolean(car.maintenance ? car.maintenance.open : car.status === 'Maintenance');
+
 const toForm = (car) => ({
   ...EMPTY_CAR,
   ...car,
-  status: adminStatusOf(car),
+  status: openMaintenance(car) ? 'Maintenance' : 'Available',
+  maintenanceFrom: car.maintenance && !car.maintenance.open ? car.maintenance.from : '',
+  maintenanceTo: car.maintenance && !car.maintenance.open ? car.maintenance.to : '',
   yearModel: asText(car.yearModel),
   dailyRate: asText(car.dailyRate),
   seats: asText(car.seats),
@@ -67,6 +72,8 @@ const toPayload = (form) => {
   payload.dailyRate = Number(form.dailyRate);
   payload.seats = Number(form.seats);
   payload.yearModel = asText(form.yearModel).trim() === '' ? null : Number(form.yearModel);
+  // Dates replace "until further notice": the server then works availability out from them
+  if (form.maintenanceFrom || form.maintenanceTo) payload.status = 'Available';
   return payload;
 };
 
@@ -81,6 +88,12 @@ function validateCar(form) {
   const seats = Number(form.seats);
   if (asText(form.seats).trim() === '' || !Number.isInteger(seats) || seats < 1 || seats > 20) {
     errors.seats = 'Seats must be a whole number from 1 to 20.';
+  }
+  const [from, to] = [form.maintenanceFrom, form.maintenanceTo];
+  if (from || to) {
+    if (!isDay(from) || !isDay(to)) errors.maintenanceFrom = 'Give both maintenance dates, or clear them.';
+    else if (to < from) errors.maintenanceFrom = 'Maintenance must end on or after the day it starts.';
+    else if (to < todayIST()) errors.maintenanceFrom = 'That maintenance window is already over. Clear it or pick new dates.';
   }
   if (asText(form.yearModel).trim() !== '') {
     const year = Number(form.yearModel);
@@ -303,6 +316,11 @@ export default function AdminCarsPage() {
                     <td className="p-4">
                       <div className="flex flex-col items-start gap-1.5">
                         <Badge status={adminStatusOf(car)} />
+                        {car.maintenance && !car.maintenance.open && (
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-ink/[0.06] px-2.5 py-1 code-label text-[11px] text-ink">
+                            {maintenanceText(car.maintenance).replace('In maintenance', 'Maintenance')}
+                          </span>
+                        )}
                         {car.bookedNow && (
                           <span className="inline-flex items-center gap-1.5 rounded-full bg-ink/[0.06] px-2.5 py-1 code-label text-[11px] text-ink">
                             <span className="w-1.5 h-1.5 rounded-full bg-ink" aria-hidden="true" />
@@ -371,16 +389,44 @@ export default function AdminCarsPage() {
                 {TYPES.map(t => <option key={t} value={t} className="bg-surface text-ink">{t}</option>)}
               </select>
             </div>
-            <div>
-              <label htmlFor="car-status" className={labelClass}>Availability Status</label>
-              <select id="car-status" aria-describedby="car-status-hint" value={currentCar.status} onChange={e => setField('status', e.target.value)} className={inputClass}>
-                {STATUSES.map(s => <option key={s} value={s} className="bg-surface text-ink">{s}</option>)}
-              </select>
-              <p id="car-status-hint" className="mt-1 text-[11px] text-muted">
-                Maintenance stops new bookings. Otherwise booking dates decide when the car is free
-                {modal === 'edit' && currentCar.bookedNow ? `; it is booked now${currentCar.nextFreeDate ? ` until ${fmtDate(currentCar.nextFreeDate)}` : ''}.` : '.'}
+            <fieldset className="sm:col-span-2" aria-describedby="car-maintenance-hint">
+              <legend className={labelClass}>Maintenance (first and last day)</legend>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="date"
+                  aria-label="Maintenance starts"
+                  min={todayIST()}
+                  value={currentCar.maintenanceFrom}
+                  onChange={e => setField('maintenanceFrom', e.target.value)}
+                  className={`${inputClass} !w-auto flex-1 ${errors.maintenanceFrom ? errorInputClass : ''}`}
+                />
+                <span className="text-xs text-muted">to</span>
+                <input
+                  type="date"
+                  aria-label="Maintenance ends"
+                  min={currentCar.maintenanceFrom || todayIST()}
+                  value={currentCar.maintenanceTo}
+                  onChange={e => setField('maintenanceTo', e.target.value)}
+                  className={`${inputClass} !w-auto flex-1 ${errors.maintenanceFrom ? errorInputClass : ''}`}
+                />
+                {(currentCar.maintenanceFrom || currentCar.maintenanceTo || currentCar.status === 'Maintenance') && (
+                  <button
+                    type="button"
+                    onClick={() => setCurrentCar(p => ({ ...p, maintenanceFrom: '', maintenanceTo: '', status: 'Available' }))}
+                    className="rounded-xl border border-line px-3 py-2.5 text-xs font-bold hover:border-ink"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+              {fieldError('maintenanceFrom')}
+              <p id="car-maintenance-hint" className="mt-1 text-[11px] text-muted">
+                {currentCar.status === 'Maintenance' && !currentCar.maintenanceFrom
+                  ? 'In maintenance until further notice (no dates set). Set dates, or clear it to put the car back on the road. '
+                  : 'Customers see these dates and cannot book any day inside them. Leave empty when the car is in service. '}
+                {modal === 'edit' && currentCar.bookedNow ? `Booked now${currentCar.nextFreeDate ? ` until ${fmtDate(currentCar.nextFreeDate)}` : ''}.` : ''}
               </p>
-            </div>
+            </fieldset>
             {[
               ['yearModel', 'Model Year', { min: 1900, max: CURRENT_YEAR + 1, step: 1 }],
               ['dailyRate', 'Daily Rental Rate (₹)', { min: 1, step: 1, required: true }],

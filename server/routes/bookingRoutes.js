@@ -5,6 +5,7 @@ const {
   markPaymentComplete, getAllBookings, updateBookingStatus, deleteBooking,
   getWhatsAppInvoice, getInvoicePdf
 } = require('../controllers/bookingController');
+const { createRazorpayOrder, verifyRazorpayPayment } = require('../controllers/razorpayController');
 const { protect } = require('../middleware/authMiddleware');
 const { admin } = require('../middleware/adminMiddleware');
 
@@ -16,6 +17,9 @@ router.get('/:id/invoice', protect, getInvoicePdf);
 router.get('/:id', protect, getBookingById);
 router.patch('/:id/cancel', protect, cancelBooking);
 router.patch('/:id/payment', protect, markPaymentComplete);
+// Razorpay test mode (when its keys are set): start a payment, then verify it with Razorpay
+router.post('/:id/razorpay/order', protect, createRazorpayOrder);
+router.post('/:id/razorpay/verify', protect, verifyRazorpayPayment);
 // Admin routes
 router.get('/', protect, admin, getAllBookings);
 router.patch('/:id/status', protect, admin, updateBookingStatus);

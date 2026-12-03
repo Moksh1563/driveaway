@@ -117,6 +117,7 @@ app.use('/api/contact', require('./routes/contactRoutes'));    // Contact inquir
 app.use('/api/admin', require('./routes/adminRoutes'));        // Administrative analytics and management
 app.use('/api/discount', require('./routes/discountRoutes'));  // Promo codes, validation & broadcast alerts
 app.use('/api/upload', require('./routes/uploadRoutes'));      // Admin car image uploads (stored in MongoDB)
+app.use('/api/payments', require('./routes/paymentRoutes'));   // Which checkout the site uses (Razorpay or test)
 
 // Simple liveness response (the database-aware check is /api/health)
 app.get('/', (req, res) => res.json({ message: 'Driveaway API Running 🚗' }));
@@ -138,6 +139,8 @@ app.use((err, req, res, next) => {
 });
 
 const { createTransporter } = require('./utils/emailService');
+const { razorpayStatus } = require('./utils/razorpay');
+const { sweepPendingAlerts } = require('./utils/carAlertService');
 
 const PORT = process.env.PORT || 5000;
 
@@ -162,7 +165,15 @@ const start = async () => {
   const server = app.listen(PORT, () => {
     console.log(`🚗 Driveaway server running on port ${PORT}`);
     reportEmailMode();
+    console.log(razorpayStatus());
   });
+
+  // Hourly: email customers waiting for a car whose maintenance window has ended by itself
+  const ALERT_SWEEP_MS = 60 * 60 * 1000;
+  const alertSweep = setInterval(() => {
+    sweepPendingAlerts().catch((err) => console.error('Alert sweep failed:', err.message));
+  }, ALERT_SWEEP_MS);
+  alertSweep.unref();
 
   // Graceful shutdown on deploys/restarts: stop taking new requests, let in-flight ones finish,
   // then close the database connection. Forced exit after 10 s so a stuck request can't block it.

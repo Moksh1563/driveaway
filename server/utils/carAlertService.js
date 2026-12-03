@@ -67,6 +67,19 @@ const triggerCarAvailabilityAlerts = async (carId) => {
   }
 };
 
+/**
+ * Check every car someone is waiting for. Maintenance windows end on their own (no admin action),
+ * so the server runs this every hour; cars that are still busy are skipped by the trigger.
+ */
+const sweepPendingAlerts = async () => {
+  const carIds = await CarAlert.distinct('car', { notified: false });
+  for (const carId of carIds) {
+    await triggerCarAvailabilityAlerts(carId).catch((err) => console.error('Alert sweep:', err.message));
+  }
+  return carIds.length;
+};
+
 module.exports = {
   triggerCarAvailabilityAlerts,
+  sweepPendingAlerts,
 };
