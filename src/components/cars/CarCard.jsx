@@ -5,20 +5,31 @@ import { handleImageError } from '../../utils/image';
 import { paintFor, paintStyle, rupees } from '../../theme/paints';
 import useCarMorph from './useCarMorph';
 import { cardPhotoProps, preloadCarPage } from './carPhoto';
+import { formatDay, maintenanceText } from '../../utils/dates';
 
 // Booking dates are calendar days in India time
-const shortDate = (d) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
+const shortDate = (d) => formatDay(d, { day: 'numeric', month: 'short' });
+
+const lowerFirst = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 
 /**
- * What the card says about availability. `status` is the effective status from the API:
- * 'Maintenance' (admin took it off the road), 'Rented' (a booking covers today; other dates can
- * still be booked) or 'Available'.
+ * What the card says about availability. `status` is today's effective status from the API:
+ * 'Maintenance', 'Rented' (a booking covers today; other dates can still be booked) or 'Available'.
+ * `maintenance` is the admin's window ({from, to}) or open-ended ({open: true}). Only open-ended
+ * maintenance takes the car off the road; a dated window just blocks those days.
  */
 function availability(car) {
-  if (car.status === 'Maintenance') return { tag: 'In maintenance', spoken: 'in maintenance', unlit: true, action: 'Notify me when free', notify: true };
+  const m = car.maintenance;
+  if (car.status === 'Maintenance' && (!m || m.open)) {
+    return { tag: 'In maintenance', spoken: 'in maintenance', unlit: true, action: 'Notify me when free', notify: true };
+  }
+  if (m && !m.open) {
+    const tag = `Maintenance ${shortDate(m.from)} – ${shortDate(m.to)}`;
+    return { tag, spoken: lowerFirst(maintenanceText(m)), unlit: false, action: 'Book other dates', notify: false };
+  }
   if (car.status === 'Rented') {
     const until = car.nextFreeDate ? `Booked until ${shortDate(car.nextFreeDate)}` : 'Booked today';
-    return { tag: until, spoken: until.charAt(0).toLowerCase() + until.slice(1), unlit: false, action: 'Book other dates', notify: false };
+    return { tag: until, spoken: lowerFirst(until), unlit: false, action: 'Book other dates', notify: false };
   }
   return null;
 }

@@ -1,18 +1,70 @@
 /**
- * Car availability is decided by bookings, not by a flag on the car.
- *  - Car.status is the admin's setting: 'Available' or 'Maintenance' (an old stored 'Rented' counts as 'Available').
+ * Car availability is decided by bookings and maintenance dates, not by a flag on the car.
+ *  - Maintenance: the admin sets a window maintenanceFrom..maintenanceTo (India calendar days, both
+ *    included). A stored status 'Maintenance' without dates (older data) means off the road until
+ *    further notice. An old stored 'Rented' counts as 'Available'.
  *  - A car is out right now when a Pending/Confirmed booking covers today (India date).
  *  - Two bookings clash when existing.pickup < new.return AND existing.return > new.pickup (half-open days).
+ *  - A trip [pickup, return) clashes with a maintenance window when from < return AND to >= pickup.
  */
 const crypto = require('crypto');
 const Booking = require('../models/Booking');
 const Car = require('../models/Car');
 const User = require('../models/User');
-const { todayStart } = require('./dates');
+const { todayStart, addDays } = require('./dates');
 
 const ACTIVE_BOOKING_STATUSES = ['Pending', 'Confirmed'];
 
-const adminStatusOf = (car) => (car && car.status === 'Maintenance' ? 'Maintenance' : 'Available');
+const dayISO = (date) => new Date(date).toISOString().slice(0, 10);
+
+/**
+ * The car's maintenance that is not over yet (by the given day), or null.
+ * @returns {{from: Date|null, to: Date|null, open: boolean}|null} open = no end date (older data)
+ */
+const maintenanceOf = (car, from = todayStart()) => {
+  if (!car) return null;
+  if (car.maintenanceFrom && car.maintenanceTo) {
+    const window = { from: new Date(car.maintenanceFrom), to: new Date(car.maintenanceTo), open: false };
+    return window.to >= from ? window : null;
+  }
+  return car.status === 'Maintenance' ? { from: null, to: null, open: true } : null;
+};
+
+/** Does maintenance m block a trip [pickup, ret)? */
+const maintenanceBlocks = (m, pickup, ret) => Boolean(m) && (m.open || (m.from < ret && m.to >= pickup));
+
+/** Maintenance that stops the car being used on the trip [pickup, ret), or null. */
+const maintenanceClash = (car, pickup, ret) => {
+  const m = maintenanceOf(car, pickup);
+  return maintenanceBlocks(m, pickup, ret) ? m : null;
+};
+
+const inMaintenanceOn = (car, day = todayStart()) => Boolean(maintenanceClash(car, day, addDays(day, 1)));
+
+/** Mongo filter for cars whose maintenance blocks the trip [pickup, ret). */
+const maintenanceBlockFilter = (pickup, ret) => ({
+  $or: [
+    { status: 'Maintenance', maintenanceTo: null },
+    { maintenanceFrom: { $lt: ret }, maintenanceTo: { $gte: pickup } },
+  ],
+});
+
+/** What clients see: {from, to} as "YYYY-MM-DD", or open for no end date; null when none is coming. */
+const maintenanceView = (car) => {
+  const m = maintenanceOf(car);
+  if (!m) return null;
+  return m.open ? { from: null, to: null, open: true } : { from: dayISO(m.from), to: dayISO(m.to), open: false };
+};
+
+/** "5 Dec 2026" style label for a maintenance message. */
+const dayLabel = (date) => new Date(date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+/** Customer-facing sentence for maintenance m. */
+const maintenanceMessage = (m) => (m.open
+  ? 'This car is in maintenance until further notice.'
+  : `This car is in maintenance from ${dayLabel(m.from)} to ${dayLabel(m.to)}.`);
+
+const adminStatusOf = (car) => (inMaintenanceOn(car) ? 'Maintenance' : 'Available');
 
 /** Filter for active bookings on a car (or cars) that cover the given day. */
 const coveringFilter = (day) => ({
@@ -56,7 +108,7 @@ const busyNowMap = async (carIds) => {
   return map;
 };
 
-/** Add bookedNow, nextFreeDate, adminStatus and the effective status to plain car objects. */
+/** Add bookedNow, nextFreeDate, maintenance, adminStatus and today's effective status to plain car objects. */
 const decorateCar = (car, busy) => {
   const freeFrom = busy.get(car._id.toString());
   const adminStatus = adminStatusOf(car);
@@ -65,6 +117,7 @@ const decorateCar = (car, busy) => {
     ...car,
     adminStatus,
     bookedNow,
+    maintenance: maintenanceView(car),
     nextFreeDate: bookedNow ? freeFrom.toISOString() : null,
     status: adminStatus === 'Maintenance' ? 'Maintenance' : bookedNow ? 'Rented' : 'Available',
   };
@@ -78,7 +131,7 @@ const withAvailability = async (cars) => {
 
 /** Is the car free for someone to book or be told about right now? */
 const isAvailableNow = async (car) => {
-  if (!car || adminStatusOf(car) === 'Maintenance') return false;
+  if (!car || inMaintenanceOn(car)) return false;
   const covering = await Booking.exists({ car: car._id, ...coveringFilter(todayStart()) });
   return !covering;
 };
@@ -92,6 +145,21 @@ const bookedRangesFor = async (carId) => {
   }).select('pickupDate returnDate -_id').sort({ pickupDate: 1 }).limit(200).lean();
   return ranges.map((r) => ({ pickupDate: r.pickupDate.toISOString(), returnDate: r.returnDate.toISOString() }));
 };
+
+/** Ids of cars with an active booking that overlaps [pickup, ret). */
+const carsTakenBetween = (pickup, ret) => Booking.distinct('car', {
+  status: { $in: ACTIVE_BOOKING_STATUSES },
+  pickupDate: { $lt: ret },
+  returnDate: { $gt: pickup },
+});
+
+/** How many active bookings on a car overlap [pickup, ret). */
+const countClashes = (carId, pickup, ret) => Booking.countDocuments({
+  car: carId,
+  status: { $in: ACTIVE_BOOKING_STATUSES },
+  pickupDate: { $lt: ret },
+  returnDate: { $gt: pickup },
+});
 
 /** An active booking that overlaps [pickup, ret), if any. */
 const findClash = (carId, pickup, ret) => Booking.findOne({
@@ -145,6 +213,13 @@ const lockUser = (userId, opts) => lockDocument(User, userId, 'customer', opts);
 module.exports = {
   ACTIVE_BOOKING_STATUSES,
   adminStatusOf,
+  maintenanceOf,
+  maintenanceClash,
+  maintenanceMessage,
+  maintenanceBlockFilter,
+  inMaintenanceOn,
+  carsTakenBetween,
+  countClashes,
   busyNowMap,
   decorateCar,
   withAvailability,

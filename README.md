@@ -2,8 +2,8 @@
 
 **Ahmedabad's premier car rental web application.** Built as a full-stack MERN project for Semester 5.
 
-It is a demonstration project: online payment is a simulated, clearly labelled **test checkout**.
-No payment provider is involved and no money is charged.
+It is a demonstration project and never takes real money. Online payment goes through **Razorpay in
+test mode** when its test keys are set, and otherwise through a simulated, clearly labelled **test checkout**.
 
 ---
 
@@ -31,18 +31,25 @@ No payment provider is involved and no money is charged.
   Filter by type, fuel, gearbox and price, search and sort; the filters stay in the page address.
 - **Car pages** with a photo gallery (Wikimedia Commons photos, credited), specs and reviews.
 - **Date-based availability.** A car is only unavailable for the dates already held by a Pending or
-  Confirmed booking, or while an admin has it in maintenance. A car booked today shows "Booked until …"
-  and can still be booked for later dates. Days are calendar days in India time (IST); a car returned
+  Confirmed booking, or inside its maintenance window ("In maintenance from 5 Dec to 9 Dec"). Pick trip
+  dates on the fleet page and it lists only the cars free on every one of those days; without dates
+  every car is listed. A car booked today shows "Booked until …" and can still be booked for other dates. Days are calendar days in India time (IST); a car returned
   on a day can be picked up by someone else that same day. Pickup up to 180 days ahead, trips up to 90 days.
 - **"Notify me when available"** email alerts for cars that are booked right now or in maintenance.
 - **3-step booking** (trip, driver, confirm). The server works out every price: days × daily rate,
   promo code and loyalty points.
-- **Paying.** The booking is saved first (Pending, unpaid). Then either pay cash at the pickup hub, or use
-  the test checkout: the site sends only the chosen test method, and the **server** records the payment,
-  makes its `pay_TEST_…` reference and confirms the booking. The card details shown are fixed test values.
+- **Paying.** The booking is saved first (Pending, unpaid). Then either pay cash at the pickup hub, or pay online:
+  - **Razorpay test mode** (when `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` are set): the server creates a
+    Razorpay order for the booking's total, the site opens Razorpay Checkout, and the server checks the
+    payment signature and asks Razorpay what was paid before it confirms the booking. Use Razorpay's test
+    cards or test UPI ID; no real money moves. Only `rzp_test_` keys are used.
+  - **Simulated test checkout** (no keys): the site sends only the chosen test method, and the **server**
+    records the payment, makes its `pay_…` reference and confirms the booking.
+
   An account can hold at most 3 unpaid upcoming bookings.
 - **Cancelling** is possible up to the day before pickup. Used loyalty points come back, the promo code use is
-  released, and a paid test payment is marked as refunded (simulated).
+  released, and a paid booking is refunded: a Razorpay payment gets a real Razorpay test refund, a simulated
+  one is marked as refunded.
 - **Loyalty points**: 1 point per ₹100 of the final fare, credited once when the trip is completed;
   10 points = ₹1 off, up to 50% of a fare.
 - **Promo codes** can have a cap, a minimum booking amount, an expiry date, a total number of uses and a
@@ -59,7 +66,8 @@ No payment provider is involved and no money is charged.
 
 - **Dashboard**: collected revenue (payments received, cancelled bookings excluded), monthly revenue,
   booking counts, top cars and recent bookings.
-- **Fleet**: add, edit and delete cars, set them Available or in Maintenance, upload photos
+- **Fleet**: add, edit and delete cars, set a maintenance window (first and last day; refused if it would
+  cover an active booking), upload photos
   (JPEG, PNG, WebP, AVIF or GIF, up to 5 MB each). Uploads are stored in MongoDB, so they survive restarts.
 - **Bookings**: only valid steps are offered (Pending → Confirmed or Cancelled, Confirmed → Completed or
   Cancelled), each with a confirmation that says what will happen. "Mark cash collected" records a hub
@@ -99,6 +107,9 @@ Then edit `server/.env`:
 - `MONGO_URI`: `mongodb://127.0.0.1:27017/driveaway` for a local MongoDB (the default), or your Atlas
   connection string.
 - Email settings are optional. Without them the site works and simply sends no email.
+- `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` are optional: paste your Razorpay **test** keys (Dashboard in Test
+  Mode → Account & Settings → API Keys) to pay through Razorpay Checkout. Leave them empty for the
+  simulated test checkout. The server log says which one is in use.
 
 The website itself needs no `.env` locally: Vite forwards `/api` to the API on port 5000.
 

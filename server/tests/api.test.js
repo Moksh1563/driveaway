@@ -155,6 +155,8 @@ before(async () => {
       MONGO_URI: TEST_URI,
       MONGODB_URI: TEST_URI,
       EMAIL_USER: '', EMAIL_PASS: '', BREVO_API_KEY: '', EMAIL_FROM: '',
+      // The suite pays through the simulated test checkout, never a real gateway
+      RAZORPAY_KEY_ID: '', RAZORPAY_KEY_SECRET: '',
       NODE_ENV: 'test',
     },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -488,6 +490,45 @@ test('owners cannot record non-test payment methods; the older test-method body 
   assert.notEqual(legacy.data.paymentId, 'pay_FORGED');
 });
 
+test('without Razorpay keys the site uses the test checkout and the Razorpay endpoints are off', async () => {
+  const config = await api('GET', '/payments/config');
+  assert.equal(config.status, 200);
+  assert.deepEqual(config.data, { razorpay: false, keyId: null });
+  const order = await api('POST', `/bookings/${bPendingId}/razorpay/order`, { token: users.b.token });
+  assert.equal(order.status, 503);
+  const verify = await api('POST', `/bookings/${bPendingId}/razorpay/verify`, {
+    token: users.b.token,
+    body: { razorpay_order_id: 'order_TEST123456', razorpay_payment_id: 'pay_TEST123456', razorpay_signature: 'x' },
+  });
+  assert.equal(verify.status, 503);
+});
+
+test('Razorpay signatures: only the HMAC of order|payment with the secret is accepted; only test keys turn it on', () => {
+  const { verifySignature, methodLabel, razorpayEnabled } = require('../utils/razorpay');
+  const secret = 'test_secret_value';
+  const good = crypto.createHmac('sha256', secret).update('order_ABC123|pay_XYZ789').digest('hex');
+  assert.equal(verifySignature('order_ABC123', 'pay_XYZ789', good, secret), true);
+  assert.equal(verifySignature('order_ABC123', 'pay_OTHER1', good, secret), false, 'another payment');
+  assert.equal(verifySignature('order_ABC123', 'pay_XYZ789', good.slice(0, -1), secret), false, 'truncated');
+  assert.equal(verifySignature('order_ABC123', 'pay_XYZ789', good, 'other_secret'), false, 'another secret');
+  assert.equal(verifySignature('order_ABC123', 'pay_XYZ789', undefined, secret), false);
+  assert.equal(methodLabel('upi'), 'Razorpay (UPI)');
+  assert.equal(methodLabel('emi'), 'Razorpay');
+
+  const saved = { id: process.env.RAZORPAY_KEY_ID, secret: process.env.RAZORPAY_KEY_SECRET };
+  try {
+    Object.assign(process.env, { RAZORPAY_KEY_ID: 'rzp_live_abc', RAZORPAY_KEY_SECRET: 's' });
+    assert.equal(razorpayEnabled(), false, 'live keys are never used');
+    process.env.RAZORPAY_KEY_ID = 'rzp_test_abc';
+    assert.equal(razorpayEnabled(), true);
+  } finally {
+    for (const [key, value] of [['RAZORPAY_KEY_ID', saved.id], ['RAZORPAY_KEY_SECRET', saved.secret]]) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+});
+
 test('admin can record cash collected at the hub', async () => {
   const r = await api('PATCH', `/bookings/${bCashId}/payment`, { token: adminToken, body: { method: 'CASH' } });
   assert.equal(r.status, 200, JSON.stringify(r.data));
@@ -793,6 +834,83 @@ test('maintenance: booking refused, notify offered, Available again via the admi
   assert.equal(back.data.status, 'Available');
   const rented = await api('PATCH', `/cars/${maintenanceCar._id}/status`, { token: adminToken, body: { status: 'Rented' } });
   assert.equal(rented.status, 400);
+});
+
+test('maintenance window: only its dates are blocked, customers see them, and it cannot cover a booking', async () => {
+  const car = cars[5];
+  const setWindow = (from, to) => api('PUT', `/cars/${car._id}`, {
+    token: adminToken, body: { maintenanceFrom: from, maintenanceTo: to },
+  });
+  const ids = [];
+  try {
+    assert.equal((await setWindow(isoDay(170), '')).status, 400, 'both dates or neither');
+    assert.equal((await setWindow(isoDay(172), isoDay(170))).status, 400, 'end before start');
+    assert.equal((await setWindow(isoDay(-5), isoDay(-2))).status, 400, 'already over');
+
+    const set = await setWindow(isoDay(170), isoDay(172));
+    assert.equal(set.status, 200, JSON.stringify(set.data));
+    assert.deepEqual(set.data.maintenance, { from: isoDay(170), to: isoDay(172), open: false });
+    assert.equal(set.data.status, 'Available', 'in maintenance later, not today');
+
+    const detail = await api('GET', `/cars/${car._id}`);
+    assert.deepEqual(detail.data.car.maintenance, { from: isoDay(170), to: isoDay(172), open: false });
+
+    const inside = await book('c', car, 171, 174);
+    assert.equal(inside.status, 400);
+    assert.equal(inside.data.code, 'IN_MAINTENANCE');
+    assert.match(inside.data.message, /in maintenance from .+ to .+/);
+
+    const before = await book('c', car, 168, 170); // returned the morning maintenance starts
+    assert.equal(before.status, 201, JSON.stringify(before.data));
+    ids.push(before.data._id);
+    const after = await book('c', car, 173, 175);  // picked up the day after it ends
+    assert.equal(after.status, 201, JSON.stringify(after.data));
+    ids.push(after.data._id);
+
+    const over = await setWindow(isoDay(172), isoDay(174));
+    assert.equal(over.status, 409, 'a window over an active booking is refused');
+    assert.match(over.data.message, /1 active booking/);
+
+    const clear = await setWindow('', '');
+    assert.equal(clear.status, 200);
+    assert.equal(clear.data.maintenance, null);
+  } finally {
+    await cancelAll(ids);
+    await Car.updateOne({ _id: car._id }, { $set: { maintenanceFrom: null, maintenanceTo: null, status: 'Available' } });
+  }
+});
+
+test('fleet trip dates: cars booked or in maintenance on those days are left out', async () => {
+  const [free, booked, workshop] = [cars[0], cars[4], cars[5]];
+  const search = `${stamp}`;
+  const fleet = async (from, to) => {
+    const r = await api('GET', `/cars?search=${search}&limit=100&from=${from}&to=${to}`);
+    assert.equal(r.status, 200, JSON.stringify(r.data));
+    return new Set(r.data.cars.map((c) => c._id));
+  };
+  const trip = await book('c', booked, 164, 166);
+  assert.equal(trip.status, 201, JSON.stringify(trip.data));
+  await Car.updateOne({ _id: workshop._id }, { $set: { maintenanceFrom: dayStart(isoDay(165)), maintenanceTo: dayStart(isoDay(165)) } });
+  try {
+    const during = await fleet(isoDay(165), isoDay(166));
+    assert.ok(during.has(free._id.toString()), 'a free car is listed');
+    assert.ok(!during.has(booked._id.toString()), 'a booked car is hidden on its booked days');
+    assert.ok(!during.has(workshop._id.toString()), 'a car in maintenance is hidden on those days');
+
+    const later = await fleet(isoDay(166), isoDay(168)); // return day of the trip is free again
+    assert.ok(later.has(booked._id.toString()));
+    assert.ok(later.has(workshop._id.toString()));
+
+    const all = await api('GET', `/cars?search=${search}&limit=100`);
+    assert.ok(all.data.cars.some((c) => c._id === booked._id.toString()), 'without dates every car shows');
+
+    for (const bad of [`from=${isoDay(3)}`, `from=${isoDay(5)}&to=${isoDay(3)}`, 'from=2026-02-30&to=2026-03-02']) {
+      assert.equal((await api('GET', `/cars?${bad}`)).status, 400, bad);
+    }
+  } finally {
+    await cancelAll([trip.data._id]);
+    await Car.updateOne({ _id: workshop._id }, { $set: { maintenanceFrom: null, maintenanceTo: null } });
+  }
 });
 
 test('deleting a customer: refused with an active booking, then removes reviews and anonymises bookings', async () => {

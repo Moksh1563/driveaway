@@ -25,15 +25,22 @@ const bookingSchema = new mongoose.Schema({
   // Loyalty points are earned when the trip is completed, once (older bookings earned them at creation)
   pointsAwarded:      { type: Boolean, default: false },
   loyaltyPointsEarned:{ type: Number, default: 0 },
-  // 'UPI', 'Card', 'Net Banking' and 'Wallet' only exist on older bookings; payments are now
-  // 'Cash' (collected at the hub) or the simulated 'Online test (...)' checkout, both set by the server
+  // 'UPI', 'Card', 'Net Banking' and 'Wallet' only exist on older bookings. Payments are now set by
+  // the server: 'Cash' (collected at the hub), 'Razorpay (...)' (Razorpay test mode, when its keys are
+  // set) or the simulated 'Online test (...)' checkout (when they are not)
   paymentMethod:      { type: String, enum: ['Cash', 'UPI', 'Net Banking', 'Card', 'Wallet', 'Online test', 'Online test (UPI)', 'Online test (CARD)', 'Online test (NETBANKING)', 'Online test (WALLET)',
-    /* older bookings */ 'Razorpay', 'Razorpay (UPI)', 'Razorpay (CARD)', 'Razorpay (NETBANKING)', 'Razorpay (WALLET)'], default: 'Cash' },
+    'Razorpay', 'Razorpay (UPI)', 'Razorpay (CARD)', 'Razorpay (NETBANKING)', 'Razorpay (WALLET)'], default: 'Cash' },
   paymentCompleted:   { type: Boolean, default: false },
   paymentCompletedAt: { type: Date },
-  paymentId:          { type: String },
+  paymentId:          { type: String },                  // Razorpay pay_... id, or the simulated reference
+  razorpayOrderId:    { type: String },                  // latest Razorpay order made for this booking
   paidAmount:         { type: Number },                  // what was recorded as paid (= totalAmount)
-  refundedAt:         { type: Date },                    // simulated refund when a paid booking is cancelled
+  refundedAt:         { type: Date },                    // when a paid booking that was cancelled was refunded
+  refundId:           { type: String },                  // Razorpay rfnd_... id (Razorpay payments only)
+  refundStatus:       { type: String },                  // Razorpay's refund status, or 'failed' (refund it by hand)
+  // Extra Razorpay payments that could not be kept (booking cancelled or already paid) and whose
+  // automatic refund failed: refund these from the Razorpay dashboard
+  unrefundedPayments: [{ _id: false, paymentId: String, amount: Number, reason: String, at: Date }],
   // Status
   status:             { type: String, enum: ['Pending', 'Confirmed', 'Completed', 'Cancelled'], default: 'Pending' },
   cancellationReason: { type: String },

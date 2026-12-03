@@ -9,6 +9,8 @@ const { releaseDiscountUse } = require('./discounts');
 const { triggerCarAvailabilityAlerts } = require('./carAlertService');
 const { ACTIVE_BOOKING_STATUSES } = require('./carAvailability');
 const { todayStart } = require('./dates');
+const { refundPayment } = require('./razorpay');
+const { sendPaymentReceivedEmail } = require('./emailService');
 
 // Admin transitions. Completed and Cancelled are final.
 const NEXT_STATUSES = {
@@ -41,6 +43,63 @@ const bookingView = (booking, today = todayStart()) => {
   return obj;
 };
 
+/** Paid through Razorpay (not cash, not the simulated checkout, not an older imported booking)? */
+const paidWithRazorpay = (booking) => Boolean(
+  booking.razorpayOrderId && booking.paymentId && /^Razorpay/.test(String(booking.paymentMethod || ''))
+);
+
+/**
+ * Refund a cancelled booking's payment. Razorpay payments get a real (test mode) refund; cash and
+ * simulated payments are just recorded as refunded. A failed Razorpay refund is stored as
+ * refundStatus 'failed' (and refundedAt left empty) so it can be refunded from the Razorpay dashboard.
+ */
+const refundBooking = async (booking) => {
+  const set = { refundedAt: new Date() };
+  if (paidWithRazorpay(booking)) {
+    try {
+      const paise = Math.round(Number(booking.paidAmount ?? booking.totalAmount) * 100);
+      const refund = await refundPayment(booking.paymentId, paise);
+      Object.assign(set, { refundId: refund.id, refundStatus: refund.status || 'processed' });
+    } catch (err) {
+      await Booking.updateOne({ _id: booking._id }, { $set: { refundStatus: 'failed' } });
+      booking.refundStatus = 'failed';
+      throw err;
+    }
+  }
+  const res = await Booking.updateOne({ _id: booking._id, refundedAt: null }, { $set: set });
+  Object.assign(booking, set);
+  return res;
+};
+
+/**
+ * Mark an unpaid booking paid, once. `payment` is { paymentMethod, paymentId?, razorpayOrderId? }.
+ * A Pending booking becomes Confirmed. Only one call can turn the booking paid (conditional update);
+ * the others get null. The paid invoice is emailed by the call that succeeds.
+ * @returns {Promise<Document|null>}
+ */
+const recordPayment = async (booking, payment, extraFilter = {}) => {
+  const set = {
+    paymentCompleted: true,
+    paymentCompletedAt: new Date(),
+    paidAmount: booking.totalAmount,
+    ...payment,
+  };
+  if (booking.status === 'Pending') set.status = 'Confirmed';
+  const updated = await Booking.findOneAndUpdate(
+    { _id: booking._id, paymentCompleted: false, status: booking.status, ...extraFilter },
+    { $set: set },
+    { new: true }
+  );
+  if (updated) {
+    Booking.findById(updated._id)
+      .populate('car', 'name company type dailyRate')
+      .populate('user', 'name email phone')
+      .then((full) => sendPaymentReceivedEmail({ booking: full, car: full.car, user: full.user }))
+      .catch((err) => console.error('Email send error:', err));
+  }
+  return updated;
+};
+
 /**
  * Refund points, give back the discount use, mark a paid booking refunded, tell waiting customers.
  * The booking is already Cancelled when this runs, so each step runs on its own: one failing does
@@ -56,10 +115,7 @@ const applyCancellationEffects = async (booking) => {
     steps.push(['discount release', releaseDiscountUse(booking.discountCode)]);
   }
   if (booking.paymentCompleted && !booking.refundedAt) {
-    // Payments are simulated, so the refund is too: record when it was issued
-    const refundedAt = new Date();
-    steps.push(['refund record', Booking.updateOne({ _id: booking._id, refundedAt: null }, { $set: { refundedAt } })
-      .then((res) => { booking.refundedAt = refundedAt; return res; })]);
+    steps.push(['refund', refundBooking(booking)]);
   }
   const results = await Promise.allSettled(steps.map(([, work]) => work));
   results.forEach((r, i) => {
@@ -145,6 +201,8 @@ module.exports = {
   pointsFor,
   bookingView,
   applyCancellationEffects,
+  refundBooking,
+  recordPayment,
   cancelBooking,
   confirmBooking,
   completeBooking,
