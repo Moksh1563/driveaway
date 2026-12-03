@@ -3,7 +3,7 @@
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
 import { PAINTS, carTitle } from '../../theme/paints';
-import { paymentLabel, paymentRef } from '../../utils/payment';
+import { paymentLabel, paymentRef, refundState } from '../../utils/payment';
 import { formatDay } from '../../utils/dates';
 
 /**
@@ -110,6 +110,7 @@ export const extractBookingInfo = (booking, car) => {
     paymentMethod: paymentLabel(booking?.paymentMethod),
     paymentCompleted: Boolean(booking?.paymentCompleted),
     cancelled: booking?.status === 'Cancelled',
+    refunded: refundState(booking) === 'refunded',
     paymentId: paymentRef(booking?.paymentId),
     createdAt: booking?.createdAt || Date.now(),
   };
@@ -180,8 +181,9 @@ export const generateWhatsAppInvoiceMessage = (booking, car) => {
   let totalLine;
   let paymentLine;
   if (info.cancelled) {
-    totalLine = info.paymentCompleted ? `*Cancelled · refunded: ${inr(info.totalAmount)}*` : `*Cancelled · nothing to pay (was ${inr(info.totalAmount)})*`;
-    paymentLine = `Payment: ${info.paymentMethod} · ${info.paymentCompleted ? 'Refunded' : 'Not charged'}`;
+    const refund = info.refunded ? 'refunded' : 'refund due';
+    totalLine = info.paymentCompleted ? `*Cancelled · ${refund}: ${inr(info.totalAmount)}*` : `*Cancelled · nothing to pay (was ${inr(info.totalAmount)})*`;
+    paymentLine = `Payment: ${info.paymentMethod} · ${info.paymentCompleted ? (info.refunded ? 'Refunded' : 'Refund due') : 'Not charged'}`;
   } else {
     const due = info.paymentMethod === 'Cash' ? 'Total due at pickup' : 'Total due';
     totalLine = `*${info.paymentCompleted ? 'Total paid' : due}: ${inr(info.totalAmount)}*`;

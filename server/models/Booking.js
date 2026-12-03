@@ -25,14 +25,14 @@ const bookingSchema = new mongoose.Schema({
   // Loyalty points are earned when the trip is completed, once (older bookings earned them at creation)
   pointsAwarded:      { type: Boolean, default: false },
   loyaltyPointsEarned:{ type: Number, default: 0 },
-  // 'UPI', 'Card', 'Net Banking' and 'Wallet' only exist on older bookings. Payments are now set by
-  // the server: 'Cash' (collected at the hub), 'Razorpay (...)' (Razorpay test mode, when its keys are
-  // set) or the simulated 'Online test (...)' checkout (when they are not)
-  paymentMethod:      { type: String, enum: ['Cash', 'UPI', 'Net Banking', 'Card', 'Wallet', 'Online test', 'Online test (UPI)', 'Online test (CARD)', 'Online test (NETBANKING)', 'Online test (WALLET)',
+  // Set by the server: 'Cash' (pay at pickup / collected at the hub), 'Online' (to be paid through
+  // Razorpay) and 'Razorpay (...)' once paid. 'UPI', 'Card', 'Net Banking', 'Wallet' and the
+  // 'Online test (...)' values of the old simulated checkout only exist on older bookings.
+  paymentMethod:      { type: String, enum: ['Cash', 'Online', 'UPI', 'Net Banking', 'Card', 'Wallet', 'Online test', 'Online test (UPI)', 'Online test (CARD)', 'Online test (NETBANKING)', 'Online test (WALLET)',
     'Razorpay', 'Razorpay (UPI)', 'Razorpay (CARD)', 'Razorpay (NETBANKING)', 'Razorpay (WALLET)'], default: 'Cash' },
   paymentCompleted:   { type: Boolean, default: false },
   paymentCompletedAt: { type: Date },
-  paymentId:          { type: String },                  // Razorpay pay_... id, or the simulated reference
+  paymentId:          { type: String },                  // Razorpay pay_... id (older bookings: the simulated reference)
   razorpayOrderId:    { type: String },                  // latest Razorpay order made for this booking
   paidAmount:         { type: Number },                  // what was recorded as paid (= totalAmount)
   refundedAt:         { type: Date },                    // when a paid booking that was cancelled was refunded

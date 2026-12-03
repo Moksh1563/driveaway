@@ -3,8 +3,8 @@ import { istDay, todayIST } from './dates';
 const METHOD_LABELS = { UPI: 'UPI', CARD: 'Card', NETBANKING: 'Net banking', WALLET: 'Wallet' };
 
 /**
- * Readable payment method. Online payments are stored as 'Online test (UPI)' and so on (older
- * bookings as 'Razorpay (...)'); customers and admins see just the method, e.g. 'UPI'.
+ * Readable payment method. Paid online bookings are stored as 'Razorpay (UPI)' and so on (older
+ * ones as 'Online test (...)'); customers and admins see just the method, e.g. 'UPI'.
  */
 export const paymentLabel = (method) => {
   if (!method) return 'Online';
@@ -18,14 +18,26 @@ export const paymentLabel = (method) => {
 export const paymentRef = (id) => (id ? String(id).trim().replace(/^pay_TEST_/i, 'pay_') : '');
 
 /**
+ * The refund of a cancelled, paid booking: 'refunded' once it went through, 'failed' when Razorpay
+ * refused it (to be refunded by hand from the Razorpay dashboard), 'due' while it is still owed.
+ * Null for a booking with nothing to refund.
+ */
+export const refundState = (booking) => {
+  if (booking?.status !== 'Cancelled' || !booking?.paymentCompleted) return null;
+  if (booking.refundedAt) return 'refunded';
+  return booking.refundStatus === 'failed' ? 'failed' : 'due';
+};
+
+/**
  * Where a booking's money stands, worded for customers. A paid booking that was cancelled reads
- * as refunded rather than "paid".
+ * as refunded (or refund due) rather than "paid".
  * tone: 'ok' | 'warn' | 'muted'
  */
 export const paymentStatus = (booking) => {
   const paid = Boolean(booking?.paymentCompleted);
   if (booking?.status === 'Cancelled') {
-    return paid ? { label: 'Refunded', tone: 'muted' } : { label: 'Not charged', tone: 'muted' };
+    if (!paid) return { label: 'Not charged', tone: 'muted' };
+    return refundState(booking) === 'refunded' ? { label: 'Refunded', tone: 'muted' } : { label: 'Refund due', tone: 'warn' };
   }
   if (paid) return { label: 'Paid', tone: 'ok' };
   return booking?.paymentMethod === 'Cash'

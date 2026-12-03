@@ -10,7 +10,9 @@ import ConfirmDialog from '../../components/admin/ConfirmDialog';
 import LoadError from '../../components/admin/LoadError';
 import { generatePDF, sendWhatsAppInvoice } from '../../components/invoice/InvoiceGenerator';
 import { TableSkeleton } from '../../components/ui/Skeletons';
-import { paymentLabel, paymentRef } from '../../utils/payment';
+import { paymentLabel, paymentRef, refundState } from '../../utils/payment';
+
+const REFUND_LABEL = { refunded: 'Refunded', due: 'Refund due', failed: 'Refund failed' };
 import useDebounced from '../../hooks/useDebounced';
 import { EASE, listItem, SPRING } from '../../theme/motion';
 
@@ -317,7 +319,7 @@ export default function AdminBookingsPage() {
                         <p className="text-ink font-extrabold">{money(b.totalAmount)}</p>
                         {b.paymentCompleted ? (
                           <p className="text-ok text-xs font-bold">
-                            {b.refundedAt ? 'Refunded' : 'Paid'} · {paymentLabel(b.paymentMethod)}
+                            {REFUND_LABEL[refundState(b)] || 'Paid'} · {paymentLabel(b.paymentMethod)}
                           </p>
                         ) : (
                           <p className="text-warn text-xs font-bold">
@@ -508,7 +510,10 @@ export default function AdminBookingsPage() {
                 ['Points Earned', viewModal.pointsAwarded && viewModal.loyaltyPointsEarned > 0 ? `${viewModal.loyaltyPointsEarned} pts` : ''],
                 ['Final Total Amount', money(viewModal.totalAmount)],
                 ['Payment Method', paymentLabel(viewModal.paymentMethod)],
-                ['Payment Status', viewModal.refundedAt ? `Refunded ${fmtDate(viewModal.refundedAt)}` : viewModal.paymentCompleted ? 'Paid' : 'Unpaid'],
+                ['Payment Status', viewModal.refundedAt ? `Refunded ${fmtDate(viewModal.refundedAt)}`
+                  : refundState(viewModal) === 'failed' ? 'Refund failed: refund it from the Razorpay dashboard'
+                  : refundState(viewModal) === 'due' ? 'Refund due'
+                  : viewModal.paymentCompleted ? 'Paid' : 'Unpaid'],
                 ['Amount Paid', viewModal.paymentCompleted ? money(viewModal.paidAmount ?? viewModal.totalAmount) : ''],
                 ['Paid On', viewModal.paymentCompletedAt ? fmtDate(viewModal.paymentCompletedAt) : ''],
                 ['Payment Reference', paymentRef(viewModal.paymentId)],

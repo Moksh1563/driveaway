@@ -31,8 +31,8 @@ export default function TermsPage() {
           <FlaskConical className="mt-0.5 h-5 w-5 flex-shrink-0" aria-hidden="true" />
           <p className="leading-relaxed">
             <strong className="font-semibold">Driveaway is a demonstration project.</strong> It shows how online booking for a
-            car rental business can work. Treat any booking you make here as a test: online payments are simulated and no money
-            is charged.
+            car rental business can work. Treat any booking you make here as a test: online payments run through Razorpay in test
+            mode and no real money is charged.
           </p>
         </div>
       </header>
@@ -60,8 +60,9 @@ export default function TermsPage() {
 
         <Section title="Paying">
           <p>
-            Pay in cash when you collect the car, or pay online with the test checkout. The test checkout is a simulation: it
-            never asks for real card, UPI or bank details, and no money moves.
+            Pay in cash when you collect the car, or pay online through Razorpay Checkout. Razorpay runs in test mode: use
+            Razorpay&apos;s test cards or UPI IDs, never real card, UPI or bank details, and no money moves. When online
+            payment is not available, bookings are paid at pickup.
           </p>
           <p>
             A booking stays Pending until it is paid online or the Driveaway team confirms it. You can hold up to three unpaid
@@ -84,8 +85,8 @@ export default function TermsPage() {
           <p>
             You can cancel a Pending or Confirmed booking from <Link to="/dashboard" className="text-ink underline">My garage</Link>{' '}
             before the pickup date. Any loyalty points you used go back to your account, and the promo code becomes usable
-            again. If you paid with the test checkout, the booking is marked as refunded; as with the payment, no real money
-            moves.
+            again. If you paid online, the payment is refunded through Razorpay to the original payment method; as with the
+            payment, no real money moves.
           </p>
           <p>
             Once the pickup date has arrived, a booking can no longer be cancelled online. If the Driveaway team cancels a

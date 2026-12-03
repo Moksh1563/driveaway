@@ -1,6 +1,5 @@
 const mongoose = require('mongoose');
 const handleError = require('../utils/handleError');
-const { paymentReference } = require('../utils/paymentReference');
 const Booking = require('../models/Booking');
 const Car = require('../models/Car');
 const User = require('../models/User');
@@ -20,39 +19,16 @@ const { razorpayEnabled } = require('../utils/razorpay');
 
 const BOOKING_STATUSES = ['Pending', 'Confirmed', 'Completed', 'Cancelled'];
 const MAX_UNPAID_BOOKINGS = 3;
-// Methods of the simulated test checkout
-const TEST_METHODS = ['UPI', 'CARD', 'NETBANKING', 'WALLET'];
-const TEST_METHOD_RE = /^Online test \((UPI|CARD|NETBANKING|WALLET)\)$/i;
+// Online bookings are stored as 'Online' until Razorpay pays them; older ones read 'Online test'
+const ONLINE_RE = /^Online(?: test)?(?: \((?:UPI|CARD|NETBANKING|WALLET)\))?$/i;
 
 const str = (v, max = 300) => (typeof v === 'string' ? v.slice(0, max) : undefined);
 
-/** Payment method chosen at booking time: 'Cash' (pay at pickup) or 'Online test'. Null if invalid. */
+/** Payment method chosen at booking time: 'Cash' (pay at pickup) or 'Online' (Razorpay). Null if invalid. */
 const bookingMethod = (value) => {
-  if (value === undefined || value === null || value === '') return 'Online test';
+  if (value === undefined || value === null || value === '') return 'Online';
   if (value === 'Cash') return 'Cash';
-  if (value === 'Online test' || (typeof value === 'string' && TEST_METHOD_RE.test(value))) return 'Online test';
-  return null;
-};
-
-/**
- * Method for PATCH /:id/payment. Owners may only use the test checkout methods;
- * admins may also record cash collected at the hub.
- * Accepts { method: 'UPI' | 'CARD' | 'NETBANKING' | 'WALLET' | 'CASH' } or the older
- * { paymentMethod: 'Online test (UPI)' }. Returns { kind: 'test', method } | { kind: 'cash' } | null.
- */
-const paymentChoice = (body, isAdmin) => {
-  const { method, paymentMethod } = body || {};
-  if (typeof method === 'string' && method.trim()) {
-    const m = method.trim().toUpperCase();
-    if (TEST_METHODS.includes(m)) return { kind: 'test', method: m };
-    if (m === 'CASH' && isAdmin) return { kind: 'cash' };
-    return null;
-  }
-  if (typeof paymentMethod === 'string' && paymentMethod.trim()) {
-    const match = TEST_METHOD_RE.exec(paymentMethod.trim());
-    if (match) return { kind: 'test', method: match[1].toUpperCase() };
-    if (paymentMethod.trim() === 'Cash' && isAdmin) return { kind: 'cash' };
-  }
+  if (typeof value === 'string' && ONLINE_RE.test(value)) return 'Online';
   return null;
 };
 
@@ -113,6 +89,9 @@ exports.createBooking = async (req, res) => {
     }
     const method = bookingMethod(paymentMethod);
     if (!method) return res.status(400).json({ message: 'Invalid payment method' });
+    if (method === 'Online' && !razorpayEnabled()) {
+      return res.status(503).json({ code: 'ONLINE_PAYMENTS_OFF', message: 'Online payment is not available right now. Choose pay at pickup.' });
+    }
     if (discountCode !== undefined && discountCode !== null && typeof discountCode !== 'string') {
       return res.status(400).json({ message: 'Invalid discount code' });
     }
@@ -364,48 +343,24 @@ exports.cancelBooking = async (req, res) => {
   }
 };
 
-// @desc   Record a payment: the owner's simulated test checkout (only while Razorpay is off),
-//         or cash collected by an admin. Razorpay payments go through /:id/razorpay/verify.
+// @desc   Record cash collected at the hub (admin only). Customers pay online through Razorpay:
+//         POST /:id/razorpay/order, then /:id/razorpay/verify.
 // @route  PATCH /api/bookings/:id/payment
 exports.markPaymentComplete = async (req, res) => {
   try {
+    const { method, paymentMethod } = req.body || {};
+    const choice = String(method ?? paymentMethod ?? '').trim().toUpperCase();
+    if (choice !== 'CASH') return res.status(400).json({ message: 'Only cash collected at the hub can be recorded here' });
+
     const booking = await Booking.findById(req.params.id);
     if (!booking) return res.status(404).json({ message: 'Booking not found' });
-    const isAdmin = req.user.role === 'admin';
-    // Only the booking owner (or an admin) may pay
-    if (booking.user.toString() !== req.user.id && !isAdmin) {
-      return res.status(403).json({ message: 'Not authorized' });
-    }
-    const choice = paymentChoice(req.body, isAdmin);
-    if (!choice) {
-      return res.status(400).json({
-        message: isAdmin
-          ? 'Choose CASH or an online method (UPI, CARD, NETBANKING, WALLET)'
-          : 'Choose UPI, CARD, NETBANKING or WALLET to pay online.',
-      });
-    }
-    if (!isAdmin && razorpayEnabled()) {
-      return res.status(400).json({ code: 'USE_RAZORPAY', message: 'Online payments go through Razorpay. Refresh the page and pay again.' });
-    }
     if (booking.status === 'Cancelled') return res.status(400).json({ message: 'Cannot pay for a cancelled booking' });
     if (booking.paymentCompleted) return res.status(400).json({ message: 'This booking is already paid' });
 
-    const today = todayStart();
-    const extraFilter = {};
-    if (!isAdmin) {
-      if (booking.status !== 'Pending') return res.status(400).json({ message: 'Only bookings waiting for payment can be paid' });
-      if (booking.returnDate <= today) return res.status(400).json({ message: 'This booking has ended and can no longer be paid online' });
-      extraFilter.returnDate = { $gt: today };
-    }
-
-    // The reference is made here; anything the client sends is ignored
-    const payment = choice.kind === 'cash'
-      ? { paymentMethod: 'Cash' }
-      : { paymentMethod: `Online test (${choice.method})`, paymentId: paymentReference() };
-    const updated = await recordPayment(booking, payment, extraFilter);
+    const updated = await recordPayment(booking, { paymentMethod: 'Cash' });
     if (!updated) return res.status(400).json({ message: 'This booking can no longer be paid. Refresh and try again.' });
 
-    res.json(bookingView(updated, today));
+    res.json(bookingView(updated));
   } catch (error) {
     handleError(res, error);
   }
