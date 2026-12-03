@@ -10,7 +10,7 @@ import PasswordEye from '../components/account/PasswordEye';
 import { ERROR_IN, useShake } from '../components/account/formFeedback';
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { login, user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const redirectTo = typeof location.state?.from === 'string' && location.state.from.startsWith('/') ? location.state.from : null;
@@ -43,6 +43,14 @@ export default function LoginPage() {
       title="Welcome back."
       lead={redirectTo?.startsWith('/booking') ? 'Sign in to finish booking your car.' : 'Sign in to book, pay and manage your rentals.'}
     >
+      {user && (
+        <p className="focus-in mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-sm" role="status">
+          <span>You're signed in as <span className="font-semibold">{user.name}</span>.</span>
+          <Link to={user.role === 'admin' ? '/admin' : '/dashboard'} className="inline-flex items-center gap-1.5 font-semibold hover:underline">
+            {user.role === 'admin' ? 'Admin panel' : 'Go to your garage'} <ArrowRight className="h-4 w-4" />
+          </Link>
+        </p>
+      )}
       <form ref={formRef} onSubmit={handleSubmit} className="space-y-5" noValidate>
         <label className="block">
           <span className="field-label">Email or username</span>

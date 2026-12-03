@@ -334,7 +334,7 @@ export default function FleetPage() {
             <span className="flex flex-wrap items-center gap-x-5 gap-y-1">
               {trip.location && <span className="inline-flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5" /> Collect at {trip.location}</span>}
               {trip.from && trip.to && <span className="inline-flex items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5" /> {fmtDate(trip.from)} to {fmtDate(trip.to)}</span>}
-              {!trip.location && !(trip.from && trip.to) && <span>{typeSel ? `Paint ${paint.no} · ${paint.name}` : 'Every category has its own paint'}</span>}
+              {!trip.location && !(trip.from && trip.to) && <span>{typeSel ? `House colour ${paint.no} · ${paint.name}` : 'Every category wears its own house colour'}</span>}
             </span>
             {span && !loading && <span>In view: {rupees(span[0])} to {rupees(span[1])} a day</span>}
           </div>
@@ -361,7 +361,7 @@ export default function FleetPage() {
                 >
                   {/* The swatch dot swells on hover (the chip itself stays still under the pointer) */}
                   {p && <span className="h-3 w-3 rounded-full ring-1 ring-black/10 transition-transform duration-200 ease-out group-hover/chip:scale-[1.3]" style={{ background: p.hex }} aria-hidden="true" />}
-                  {t === 'All' ? 'All paints' : t}
+                  {t === 'All' ? 'All cars' : t}
                 </button>
               );
             })}
@@ -422,7 +422,7 @@ export default function FleetPage() {
                 <m.div key="empty" variants={viewSwap} initial="initial" animate="animate" exit="exit" className="rounded-chip border border-dashed border-line p-12 text-center">
                   <h2 className="font-wide font-black uppercase text-xl">{tripDates ? 'No cars free then' : 'No cars match'}</h2>
                   <p className="mt-2 text-muted">
-                    {tripDates ? 'Every matching car is booked or in maintenance on some of those days. Try other dates.' : 'Try another paint, or widen the price range.'}
+                    {tripDates ? 'Every matching car is booked or in maintenance on some of those days. Try other dates.' : 'Try another category, or widen the price range.'}
                   </p>
                   <div className="mt-6 flex flex-wrap justify-center gap-3">
                     {tripDates && <button type="button" onClick={clearTripDates} className="btn-ink">Show all dates</button>}
@@ -432,6 +432,8 @@ export default function FleetPage() {
               ) : (
                 // The cards bring their own entrance (FleetGrid), so the results only fade on the way out
                 <m.div key="results" variants={viewSwap} initial={false} animate="animate" exit="exit">
+                  {/* Keeps the outline h1 → h2 → card h3 for screen reader navigation */}
+                  <h2 className="sr-only">Cars</h2>
                   <FleetGrid cars={cars} dimmed={loading} />
                   {/* Glides to the grid's new bottom edge when a page holds fewer cars. The layout
                       wrapper stays mounted: framer-motion 11 never unregisters a layout element that

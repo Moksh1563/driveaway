@@ -32,6 +32,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         <Toaster
           position="bottom-center"
           toastOptions={{
+            className: 'toast-bar',
             style: {
               background: 'rgb(var(--ink))',
               color: 'rgb(var(--ground))',

@@ -198,7 +198,7 @@ export default function Navbar() {
                       to={l.to}
                       end={l.to === '/'}
                       className={({ isActive }) =>
-                        `block py-2.5 font-wide font-black uppercase text-2xl tracking-tight ${isActive ? 'text-ink' : 'text-muted'}`
+                        `block py-2.5 font-wide font-black uppercase text-2xl tracking-tight transition-colors ${isActive ? 'text-ink' : 'text-ink/60 hover:text-ink'}`
                       }
                     >
                       {l.label}
@@ -214,7 +214,8 @@ export default function Navbar() {
                     <>
                       {user.role === 'admin' && <Link to="/admin" className="btn-line w-full"><Shield className="w-4 h-4" /> Admin panel</Link>}
                       <Link to="/dashboard" className="btn-ink w-full"><LayoutDashboard className="w-4 h-4" /> My garage</Link>
-                      <button type="button" onClick={handleLogout} className="btn-ghost w-full text-danger">Log out</button>
+                      {/* Set apart from My garage so a quick thumb doesn't sign out by mistake */}
+                      <button type="button" onClick={handleLogout} className="btn-ghost mt-4 w-full border-t border-line !rounded-none pt-5 text-danger">Log out</button>
                     </>
                   ) : (
                     <div className="grid grid-cols-2 gap-2">

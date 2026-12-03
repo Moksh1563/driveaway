@@ -146,7 +146,7 @@
 
   /* Form fields */
   .field {
-    @apply w-full rounded-xl border border-line bg-raised px-4 py-3 text-sm text-ink placeholder:text-muted/70
+    @apply w-full rounded-xl border border-line bg-raised px-4 py-3 text-sm text-ink placeholder:text-muted
       focus:border-ink focus:ring-0 focus:outline-none transition-colors;
   }
   .field-label { @apply block mb-1.5 code-label text-[12px] text-muted; }
@@ -220,8 +220,19 @@
 .mask-line > span {
   display: block;
   animation: line-up 500ms var(--ease-out) backwards;
-  animation-delay: calc(80ms + var(--i, 0) * 80ms);
+  animation-delay: calc(var(--line-delay, 80ms) + var(--i, 0) * 80ms);
 }
+/* The headline a repaint replaces: its lines lift out of the same masks, faster than the new ones
+ rise (leaving is shorter than arriving), and the element is removed when the last line is gone */
+@keyframes line-out { to { transform: translateY(-108%); } }
+.headline-leave { pointer-events: none; }
+.headline-leave .mask-line > span {
+  animation: line-out 220ms var(--ease-in) forwards;
+  animation-delay: calc(var(--i, 0) * 50ms);
+}
+/* A label replaced in place (the car name on the hero photo) */
+@keyframes swap-in { from { opacity: 0; transform: translateY(6px); } }
+.pill-swap { display: inline-block; animation: swap-in 260ms var(--ease-out) backwards; }
 
 /* Clear-coat gloss: a band of light sweeping across lacquer or a photo */
 .sheen-sweep { position: absolute; inset: 0; overflow: hidden; pointer-events: none; border-radius: inherit; }
@@ -277,10 +288,13 @@
  simply drawn, so the chart never depends on the animation running. */
 .grow-up { transform-origin: bottom; animation: draw-y 500ms var(--ease-out) backwards; animation-delay: var(--d, 0ms); }
 
-/* Focus-in: content fades up out of a soft blur (headings, hero photo, confirmations) */
-@keyframes focus-in { from { opacity: 0; filter: blur(10px); transform: translateY(var(--rise, 18px)); } }
-.focus-in { animation: focus-in 700ms var(--ease-out) backwards; animation-delay: var(--d, 0ms); }
-[data-reveal='focus'] { --reveal-anim: focus-in; --reveal-dur: 700ms; }
+/* Focus-in: headings, leads and confirmations settle into place. Transform and a short fade only:
+ blurring big display type is costly on phones, and the blur is kept for the moments that earn it
+ (the hero photo landing with a repaint, the booking stamp). Starts from a barely-visible frame so
+ text is never fully missing while the page settles. */
+@keyframes focus-in { from { opacity: 0.001; transform: translateY(var(--rise, 14px)); } }
+.focus-in { animation: focus-in 420ms var(--ease-out) backwards; animation-delay: var(--d, 0ms); }
+[data-reveal='focus'] { --reveal-anim: focus-in; --reveal-dur: 420ms; }
 
 /* A new page settling in after navigation (the router keys this on the path) */
 @keyframes page-in { from { opacity: 0; transform: translateY(8px); } }
@@ -296,9 +310,20 @@
 ::view-transition-old(*), ::view-transition-new(*) { height: 100%; object-fit: cover; overflow: clip; }
 @keyframes vt-fade-out { to { opacity: 0; } }
 @keyframes vt-fade-in { from { opacity: 0; } }
+/* Theme switch (context/ThemeContext.jsx): the new theme spreads as a circle from the toggle,
+ over the old one, which stays put underneath */
+@keyframes theme-wipe {
+  from { clip-path: circle(0 at var(--theme-x, 50%) var(--theme-y, 0px)); }
+  to { clip-path: circle(150vmax at var(--theme-x, 50%) var(--theme-y, 0px)); }
+}
+:root.theme-wipe::view-transition-old(root) { animation: none; }
+:root.theme-wipe::view-transition-new(root) { animation: theme-wipe 560ms cubic-bezier(0.65, 0, 0.35, 1) both; }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
+
+/* Toasts: react-hot-toast's own enter and exit, on the site's curve instead of its overshoot */
+.toast-bar { animation-timing-function: var(--ease-out) !important; }
 
 /* ── Paint picker (home hero): one chip per category standing on the hero's bottom edge.
  The chosen chip widens to show its name, count and price; the rest slim to a strip with the paint

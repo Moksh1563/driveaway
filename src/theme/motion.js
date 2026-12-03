@@ -57,12 +57,13 @@ export const SPRING = { type: 'spring', duration: 0.35, bounce: 0 };
 export const SPRING_SOFT = { type: 'spring', duration: 0.55, bounce: 0 };
 
 /**
- * Content arriving into focus: fades up out of a soft blur (headings, hero photos, success states).
+ * Content settling into place (headings, success states): the Framer twin of the CSS .focus-in.
+ * Transform and a short fade only; blur is kept for the few moments that earn it.
  * Spread onto an `m` element: <m.h2 {...focusIn(0.1)} />
  */
-export const focusIn = (delay = 0, distance = 16) => ({
-  initial: { opacity: 0, y: distance, filter: 'blur(8px)' },
-  animate: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: 0.6, delay, ease: EASE.out } },
+export const focusIn = (delay = 0, distance = 14) => ({
+  initial: { opacity: 0.001, y: distance },
+  animate: { opacity: 1, y: 0, transition: { duration: 0.42, delay, ease: EASE.out } },
 });
 
 /**
