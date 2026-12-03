@@ -33,7 +33,6 @@ const Upload = require('./models/Upload');
 const connectDB = require('./config/db');
 const buildFleet = require('./data/buildFleet');
 const { todayStart, addDays, dayStart } = require('./utils/dates');
-const { paymentReference } = require('./utils/paymentReference');
 const crypto = require('crypto');
 
 // No passwords live in this file. Set SEED_ADMIN_PASSWORD / SEED_USER_PASSWORD in server/.env
@@ -61,9 +60,6 @@ const uriHosts = (uri) => {
 // The India calendar day `days` from today, stored the way the API stores booking days
 // (UTC midnight of that date, see utils/dates.js), so seeded trips compare like real ones
 const istDay = (days) => addDays(todayStart(), days);
-
-// Same shape as the checkout's payment references
-const testPaymentId = paymentReference;
 
 // Prints the target and its contents; exits without changing anything unless seeding is allowed
 const guard = async () => {
@@ -178,8 +174,7 @@ const seedData = async () => {
       paymentCompleted: true,
       paymentCompletedAt: new Date('2025-04-05T00:00:00+05:30'),
       paidAmount: carByName('Honda Civic Type R').dailyRate * 2,
-      paymentMethod: 'Online test (UPI)',
-      paymentId: testPaymentId(),
+      paymentMethod: 'Cash',
       status: 'Completed',
       pointsAwarded: true,
       licenseNumber: 'GJ01-DL-2020-0000000',
@@ -202,8 +197,7 @@ const seedData = async () => {
       paymentCompleted: true,
       paymentCompletedAt: new Date(),
       paidAmount: carByName('Porsche 911 GT3 RS (992)').dailyRate * 2,
-      paymentMethod: 'Online test (NETBANKING)',
-      paymentId: testPaymentId(),
+      paymentMethod: 'Cash',
       status: 'Confirmed',
       licenseNumber: 'GJ01-DL-2020-0000000',
     });

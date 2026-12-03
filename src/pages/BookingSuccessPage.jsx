@@ -13,7 +13,7 @@ import { EASE } from '../theme/motion';
 import { carTitle, paintFor, paintStyle, rupees } from '../theme/paints';
 import { sizedImage, handleImageError } from '../utils/image';
 import { formatDay } from '../utils/dates';
-import { canPayOnline, paymentStatus } from '../utils/payment';
+import { canPayOnline, paymentStatus, refundState } from '../utils/payment';
 import usePageTitle from '../hooks/usePageTitle';
 import { SuccessSkeleton } from '../components/ui/Skeletons';
 
@@ -109,13 +109,16 @@ export default function BookingSuccessPage() {
 
   const headline = cancelled ? 'This booking is cancelled.' : paid ? 'The keys are yours.' : 'Your car is reserved.';
   let lead;
-  if (cancelled) lead = paid ? `Your payment of ${rupees(booking.paidAmount ?? booking.totalAmount)} has been refunded.` : 'Nothing was charged for this booking.';
+  const refunded = refundState(booking) === 'refunded';
+  const paidSum = rupees(booking.paidAmount ?? booking.totalAmount);
+  if (cancelled && !paid) lead = 'Nothing was charged for this booking.';
+  else if (cancelled) lead = refunded ? `Your payment of ${paidSum} has been refunded.` : `Your payment of ${paidSum} will be refunded to the original payment method.`;
   else if (paid) lead = `Payment received. Collect your ${car.name} at ${hub} on ${longDate(booking.pickupDate)}.`;
   // Online payment is only open while the booking waits for confirmation; after that it is cash at the hub
   else if (!payable) lead = `Pay ${rupees(booking.totalAmount)} in cash at ${hub} when you collect the car.`;
   else if (cash) lead = `Pay in cash when you collect your ${car.name} at ${hub}, or pay online from your garage.`;
   else lead = `Payment is still due. Pay online now, or pay later from My bookings or in cash at ${hub}.`;
-  const stamp = cancelled ? (paid ? 'Refunded' : 'Cancelled') : paid ? 'Paid' : 'Reserved';
+  const stamp = cancelled ? (refunded ? 'Refunded' : paid ? 'Refund due' : 'Cancelled') : paid ? 'Paid' : 'Reserved';
   const totalLabel = cancelled || paid ? money.label : cash ? 'Due at pickup' : 'Payment due';
 
   return (

@@ -1,7 +1,7 @@
 /**
  * Razorpay (test mode) through its REST API: https://razorpay.com/docs/api/
- * Turned on by RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in the environment; without them the
- * simulated test checkout is used instead. The secret never leaves the server.
+ * Turned on by RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in the environment; without them online
+ * payment is off and customers can only pay at pickup. The secret never leaves the server.
  * Amounts are in paise (₹1 = 100).
  */
 const crypto = require('crypto');
@@ -20,9 +20,9 @@ const razorpayEnabled = () => Boolean(keyId() && keySecret() && isTestKey());
 
 /** One line for the server log at start-up: what payments will use, and why. */
 const razorpayStatus = () => {
-  if (!keyId() && !keySecret()) return 'Payments: simulated test checkout (no Razorpay keys set)';
-  if (!keyId() || !keySecret()) return '⚠️  Payments: simulated test checkout (set both RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET)';
-  if (!isTestKey()) return '⚠️  Payments: simulated test checkout (RAZORPAY_KEY_ID is not a rzp_test_ key; live keys are not used)';
+  if (!keyId() && !keySecret()) return '⚠️  Payments: online payment OFF, pay at pickup only (no Razorpay keys set)';
+  if (!keyId() || !keySecret()) return '⚠️  Payments: online payment OFF (set both RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET)';
+  if (!isTestKey()) return '⚠️  Payments: online payment OFF (RAZORPAY_KEY_ID is not a rzp_test_ key; live keys are not used)';
   return 'Payments: Razorpay test mode';
 };
 

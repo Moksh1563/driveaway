@@ -1,6 +1,9 @@
 const handleError = require('../utils/handleError');
 const User = require('../models/User');
 const bcrypt = require('bcryptjs');
+
+// Compared against when no account matches, so a login takes as long whether or not the account exists
+const DUMMY_HASH = bcrypt.hashSync('no-such-account', 12);
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const { isValidEmail, clientUrl } = require('../middleware/securityMiddleware');
@@ -86,7 +89,8 @@ exports.login = async (req, res) => {
       ]
     });
 
-    if (user && (await bcrypt.compare(password, user.password))) {
+    const passwordOk = await bcrypt.compare(password, user ? user.password : DUMMY_HASH);
+    if (user && passwordOk) {
       const userObj = user.toObject();
       delete userObj.password;
       res.json({ token: generateToken(user._id), user: userObj });

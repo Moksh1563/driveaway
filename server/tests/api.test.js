@@ -351,7 +351,6 @@ test('regular user is blocked from admin endpoints', async () => {
 
 // ───────────────────────── Bookings ─────────────────────────
 let bookingId;   // a, cars[0], days 2-4, later paid with the test checkout
-let unpaidId;    // a, cars[1], days 2-4, created with a forged "paid" body
 let bPendingId;  // b, cars[0], days 4-6
 let bCashId;     // b, cars[0], days 10-12
 
@@ -389,13 +388,12 @@ test('booking is created with a server-calculated price', async () => {
 });
 
 test('client cannot mark a booking paid at creation', async () => {
-  const r = await book('a', cars[1], 2, 4, { paymentMethod: 'Online test (UPI)', paymentCompleted: true, paymentId: 'pay_FORGED' });
+  const r = await book('a', cars[1], 2, 4, { paymentMethod: 'Cash', paymentCompleted: true, paymentId: 'pay_FORGED' });
   assert.equal(r.status, 201, JSON.stringify(r.data));
-  unpaidId = r.data._id;
   assert.equal(r.data.paymentCompleted, false);
   assert.equal(r.data.status, 'Pending');
   assert.equal(r.data.paymentId, undefined);
-  assert.equal(r.data.paymentMethod, 'Online test');
+  assert.equal(r.data.paymentMethod, 'Cash');
 });
 
 test('overlapping dates get 409; other dates on the same car, back to back, are allowed', async () => {
@@ -456,21 +454,27 @@ test('invoice PDF downloads for the owner and admin only', async () => {
   assert.equal(asAdmin.status, 200);
 });
 
-test('owner pays with an online method and gets a server-made pay_ reference', async () => {
+test('customers cannot record a payment themselves; an admin records cash collected', async () => {
   const view = await api('GET', `/bookings/${bookingId}`, { token: users.a.token });
   assert.equal(view.status, 200);
   assert.deepEqual(view.data.allowedNextStatuses, ['Confirmed', 'Cancelled']);
-  const pay = await api('PATCH', `/bookings/${bookingId}/payment`, { token: users.a.token, body: { method: 'CARD', paymentId: 'pay_FORGED' } });
+  // The old simulated checkout is gone: whatever the owner sends, only Razorpay can mark it paid
+  for (const body of [{ method: 'CARD', paymentId: 'pay_FORGED' }, { method: 'UPI' }, { paymentMethod: 'Online test (UPI)' }, { method: 'CASH' }, {}]) {
+    const r = await api('PATCH', `/bookings/${bookingId}/payment`, { token: users.a.token, body });
+    assert.equal(r.status, 403, JSON.stringify(body));
+  }
+  assert.equal((await api('GET', `/bookings/${bookingId}`, { token: users.a.token })).data.paymentCompleted, false);
+
+  const pay = await api('PATCH', `/bookings/${bookingId}/payment`, { token: adminToken, body: { method: 'CASH', paymentId: 'pay_FORGED' } });
   assert.equal(pay.status, 200, JSON.stringify(pay.data));
   assert.equal(pay.data.paymentCompleted, true);
   assert.equal(pay.data.status, 'Confirmed');
-  assert.equal(pay.data.paymentMethod, 'Online test (CARD)');
-  assert.match(pay.data.paymentId, /^pay_[A-Za-z0-9]{14}$/);
-  assert.notEqual(pay.data.paymentId, 'pay_FORGED');
+  assert.equal(pay.data.paymentMethod, 'Cash');
+  assert.equal(pay.data.paymentId, undefined);
   assert.equal(pay.data.paidAmount, pay.data.totalAmount);
   assert.ok(pay.data.paymentCompletedAt);
 
-  const twice = await api('PATCH', `/bookings/${bookingId}/payment`, { token: users.a.token, body: { method: 'UPI' } });
+  const twice = await api('PATCH', `/bookings/${bookingId}/payment`, { token: adminToken, body: { method: 'CASH' } });
   assert.equal(twice.status, 400);
   const mine = await api('GET', '/bookings/my', { token: users.a.token });
   const listed = mine.data.find((b) => b._id === bookingId);
@@ -478,22 +482,15 @@ test('owner pays with an online method and gets a server-made pay_ reference', a
   assert.deepEqual(listed.allowedNextStatuses, ['Completed', 'Cancelled']);
 });
 
-test('owners cannot record non-test payment methods; the older test-method body still works', async () => {
-  for (const body of [{ paymentMethod: 'UPI' }, { paymentMethod: 'Card' }, { paymentMethod: 'Cash' }, { method: 'CASH' }, { method: 'Bitcoin' }, {}]) {
-    const r = await api('PATCH', `/bookings/${unpaidId}/payment`, { token: users.a.token, body });
-    assert.equal(r.status, 400, JSON.stringify(body));
-  }
-  const legacy = await api('PATCH', `/bookings/${unpaidId}/payment`, { token: users.a.token, body: { paymentMethod: 'Online test (UPI)', paymentId: 'pay_FORGED' } });
-  assert.equal(legacy.status, 200, JSON.stringify(legacy.data));
-  assert.equal(legacy.data.paymentMethod, 'Online test (UPI)');
-  assert.match(legacy.data.paymentId, /^pay_[A-Za-z0-9]{14}$/);
-  assert.notEqual(legacy.data.paymentId, 'pay_FORGED');
-});
-
-test('without Razorpay keys the site uses the test checkout and the Razorpay endpoints are off', async () => {
+test('without Razorpay keys online payment is off: no online bookings and the Razorpay endpoints refuse', async () => {
   const config = await api('GET', '/payments/config');
   assert.equal(config.status, 200);
   assert.deepEqual(config.data, { razorpay: false, keyId: null });
+  for (const paymentMethod of ['Online', 'Online test', 'Online test (UPI)', undefined]) {
+    const online = await book('c', cars[2], 20, 21, { paymentMethod });
+    assert.equal(online.status, 503, String(paymentMethod));
+    assert.equal(online.data.code, 'ONLINE_PAYMENTS_OFF');
+  }
   const order = await api('POST', `/bookings/${bPendingId}/razorpay/order`, { token: users.b.token });
   assert.equal(order.status, 503);
   const verify = await api('POST', `/bookings/${bPendingId}/razorpay/verify`, {
@@ -529,7 +526,11 @@ test('Razorpay signatures: only the HMAC of order|payment with the secret is acc
   }
 });
 
-test('admin can record cash collected at the hub', async () => {
+test('admin can record cash collected at the hub, and nothing else', async () => {
+  for (const body of [{ method: 'UPI' }, { paymentMethod: 'Online test (CARD)' }, {}]) {
+    const bad = await api('PATCH', `/bookings/${bCashId}/payment`, { token: adminToken, body });
+    assert.equal(bad.status, 400, JSON.stringify(body));
+  }
   const r = await api('PATCH', `/bookings/${bCashId}/payment`, { token: adminToken, body: { method: 'CASH' } });
   assert.equal(r.status, 200, JSON.stringify(r.data));
   assert.equal(r.data.paymentMethod, 'Cash');
@@ -584,7 +585,7 @@ test('owner can cancel a paid booking before pickup: refunded and taken out of r
   const r = await api('PATCH', `/bookings/${bookingId}/cancel`, { token: users.a.token, body: { reason: 'test' } });
   assert.equal(r.status, 200, JSON.stringify(r.data));
   assert.equal(r.data.status, 'Cancelled');
-  assert.ok(r.data.refundedAt, 'a cancelled paid booking records the simulated refund');
+  assert.ok(r.data.refundedAt, 'a cancelled cash-paid booking is recorded as refunded');
   assert.deepEqual(r.data.allowedNextStatuses, []);
   const afterCancel = await dashboard();
   assert.equal(before.totalRevenue - afterCancel.totalRevenue, r.data.paidAmount);

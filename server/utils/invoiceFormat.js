@@ -17,8 +17,8 @@ const carTitle = (car) => {
 const METHOD_LABELS = { UPI: 'UPI', CARD: 'Card', NETBANKING: 'Net banking', WALLET: 'Wallet' };
 
 /**
- * Readable payment method. Online payments are stored as 'Online test (UPI)' and so on (older
- * bookings as 'Razorpay (...)'); invoices, emails and WhatsApp show just the method, e.g. 'UPI'.
+ * Readable payment method. Paid online bookings are stored as 'Razorpay (UPI)' and so on (older
+ * ones as 'Online test (...)'); invoices, emails and WhatsApp show just the method, e.g. 'UPI'.
  */
 const paymentLabel = (method) => {
   if (!method) return 'Online';

@@ -31,7 +31,7 @@ const toPlain = (booking) => (booking && typeof booking.toObject === 'function' 
  * Booking as sent to clients: the stored fields plus what can happen next.
  *  allowedNextStatuses - admin transitions from the current status
  *  canCancel           - the customer may still cancel (active and pickup is after today)
- *  canPay              - the customer may still pay through the test checkout
+ *  canPay              - the customer may still pay online (Razorpay)
  */
 const bookingView = (booking, today = todayStart()) => {
   if (!booking) return booking;
@@ -43,14 +43,14 @@ const bookingView = (booking, today = todayStart()) => {
   return obj;
 };
 
-/** Paid through Razorpay (not cash, not the simulated checkout, not an older imported booking)? */
+/** Paid through Razorpay (not cash, not an older simulated-checkout or imported booking)? */
 const paidWithRazorpay = (booking) => Boolean(
   booking.razorpayOrderId && booking.paymentId && /^Razorpay/.test(String(booking.paymentMethod || ''))
 );
 
 /**
  * Refund a cancelled booking's payment. Razorpay payments get a real (test mode) refund; cash and
- * simulated payments are just recorded as refunded. A failed Razorpay refund is stored as
+ * older simulated payments are just recorded as refunded. A failed Razorpay refund is stored as
  * refundStatus 'failed' (and refundedAt left empty) so it can be refunded from the Razorpay dashboard.
  */
 const refundBooking = async (booking) => {

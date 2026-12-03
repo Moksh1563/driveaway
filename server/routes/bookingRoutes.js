@@ -16,7 +16,8 @@ router.get('/:id/whatsapp', protect, getWhatsAppInvoice);
 router.get('/:id/invoice', protect, getInvoicePdf);
 router.get('/:id', protect, getBookingById);
 router.patch('/:id/cancel', protect, cancelBooking);
-router.patch('/:id/payment', protect, markPaymentComplete);
+// Admin: record cash collected at the hub (customers pay online through Razorpay below)
+router.patch('/:id/payment', protect, admin, markPaymentComplete);
 // Razorpay test mode (when its keys are set): start a payment, then verify it with Razorpay
 router.post('/:id/razorpay/order', protect, createRazorpayOrder);
 router.post('/:id/razorpay/verify', protect, verifyRazorpayPayment);

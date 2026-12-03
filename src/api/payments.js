@@ -1,7 +1,7 @@
 /**
- * Online payments. When the server has Razorpay test keys, bookings are paid through Razorpay
- * Checkout (test mode: no real money moves); otherwise through the simulated Driveaway test checkout.
- * The server decides which, and checks every Razorpay payment with Razorpay before it counts.
+ * Online payments through Razorpay Checkout (test mode: no real money moves). Without Razorpay keys
+ * on the server, online payment is off and bookings are paid at pickup. The server checks every
+ * Razorpay payment with Razorpay before it counts.
  */
 import api from './axios';
 
@@ -41,13 +41,14 @@ const loadCheckout = () => {
 /**
  * Pay one booking with Razorpay Checkout.
  * @param {string} bookingId
- * @param {{ onVerifying?: () => void, onFailed?: (message: string) => void }} [hooks] onVerifying runs
- *   once Razorpay hands the payment back; onFailed runs for each failed attempt (Checkout stays open
- *   so the customer can retry or close it)
- * @returns {Promise<{paid: object}|{closed: true}>} the paid booking, or closed when the customer left
- *   Checkout without paying. Rejects with the server's (or Razorpay's) error.
+ * @param {{ onOpen?: () => void, onVerifying?: () => void }} [hooks] onOpen runs once Checkout is
+ *   opening; onVerifying once Razorpay hands the payment back for the server to verify
+ * @returns {Promise<{paid: object}|{closed: true, failure: string|null}>} the paid booking, or closed
+ *   when the customer left Checkout without paying, with the last failed attempt's reason (Checkout
+ *   shows it while open and offers a retry; its modal covers anything the page shows meanwhile).
+ *   Rejects with the server's (or Razorpay's) error.
  */
-export async function payWithRazorpay(bookingId, { onVerifying, onFailed } = {}) {
+export async function payWithRazorpay(bookingId, { onOpen, onVerifying } = {}) {
   const [Razorpay, { data: order }] = await Promise.all([
     loadCheckout(),
     api.post(`/bookings/${bookingId}/razorpay/order`),
@@ -56,6 +57,7 @@ export async function payWithRazorpay(bookingId, { onVerifying, onFailed } = {})
 
   return new Promise((resolve, reject) => {
     let handedBack = false;
+    let failure = null;
     const checkout = new Razorpay({
       key: order.keyId,
       order_id: order.orderId,
@@ -82,12 +84,13 @@ export async function payWithRazorpay(bookingId, { onVerifying, onFailed } = {})
       },
       modal: {
         // A failed attempt stays inside Checkout (it offers a retry); closing it means "not now"
-        ondismiss: () => { if (!handedBack) resolve({ closed: true }); },
+        ondismiss: () => { if (!handedBack) resolve({ closed: true, failure }); },
       },
     });
     checkout.on('payment.failed', (response) => {
-      onFailed?.(response?.error?.description || 'The payment did not go through. Try again or use another method.');
+      failure = response?.error?.description || 'The payment did not go through. Try again or use another method.';
     });
     checkout.open();
+    onOpen?.();
   });
 }

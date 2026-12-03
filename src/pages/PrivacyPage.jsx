@@ -44,8 +44,8 @@ export default function PrivacyPage() {
         <div className="mt-10 flex max-w-3xl gap-4 rounded-chip border border-line bg-surface p-5 sm:p-6">
           <FlaskConical className="mt-0.5 h-5 w-5 flex-shrink-0" aria-hidden="true" />
           <p className="leading-relaxed">
-            <strong className="font-semibold">Driveaway is a demonstration project.</strong> Payments are simulated and no money
-            is charged. If you are only trying the site out, consider entering test details instead of your real licence and
+            <strong className="font-semibold">Driveaway is a demonstration project.</strong> Online payments run through Razorpay in
+            test mode and no real money is charged. If you are only trying the site out, consider entering test details instead of your real licence and
             ID numbers.
           </p>
         </div>
@@ -87,8 +87,9 @@ export default function PrivacyPage() {
 
         <Section title="Payments">
           <p>
-            The online checkout is a simulation. It never asks for real card, UPI or bank details. A paid booking stores only
-            the payment method you picked and a test payment reference.
+            Online payments are handled by Razorpay (in test mode), which collects the payment details itself; Driveaway never
+            sees your card, UPI or bank details. A paid booking stores only the payment method, the Razorpay order and payment
+            references, and any refund reference.
           </p>
         </Section>
 

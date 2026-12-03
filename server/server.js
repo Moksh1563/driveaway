@@ -4,7 +4,7 @@
  * ============================================================================
  * Express.js API server for Driveaway Car Rentals (Ahmedabad, Gujarat).
  * Provides RESTful endpoints for authentication, cars fleet, reservations,
- * reviews, a simulated test checkout, image uploads, and discount broadcasting.
+ * reviews, Razorpay test-mode payments, image uploads, and discount broadcasting.
  */
 
 const express = require('express');
@@ -88,6 +88,16 @@ app.use(sanitizeInput);
 // Every API route
 app.use('/api', limiter(15, 1000, 'Too many requests, please slow down.'));
 app.use(['/api/auth/login', '/api/auth/register', '/api/auth/password'], limiter(15, 20, 'Too many attempts. Please try again in 15 minutes.'));
+// Per account as well as per IP: failed sign-ins for one email/username are capped wherever they come from
+app.post('/api/auth/login', rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  skipSuccessfulRequests: true,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => `login:${String(req.body?.email ?? '').trim().toLowerCase().slice(0, 254)}`,
+  message: { message: 'Too many failed sign-ins for this account. Please try again in 15 minutes.' },
+}));
 // Reset emails and reset-token guesses
 app.post(['/api/auth/forgot-password', '/api/auth/reset-password/:token'], limiter(15, 8, 'Too many password reset attempts. Please try again in 15 minutes.'));
 // Discount-code guessing: checking a code and booking with one share the same count,

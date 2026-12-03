@@ -7,8 +7,8 @@
  *  - Step 2: Driver details & verification credentials
  *  - Step 3: Fare estimate, promo discounts, loyalty points & payment
  * The server prices and saves every booking unpaid. Paying online then opens Razorpay Checkout (test
- * mode, when the server has Razorpay keys) or the simulated Driveaway test checkout for the saved
- * booking; paying at pickup needs nothing more.
+ * mode) for the saved booking; paying at pickup needs nothing more. When the server has no Razorpay
+ * keys, online payment is not offered and the booking is paid at pickup.
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -20,6 +20,7 @@ import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import Button from '../components/ui/Button';
 import PayBookingModal from '../components/booking/PayBookingModal';
+import { getPaymentConfig } from '../api/payments';
 import DriverStep from '../components/booking/DriverStep';
 import { FIELD_CLASS, REQUIRED_DRIVER_FIELDS, OPTIONAL_DRIVER_FIELDS } from '../components/booking/driverFields';
 import FieldError, { ERROR_IN as NOTE_IN } from '../components/booking/FieldError';
@@ -39,7 +40,7 @@ import {
 
 const LOCATIONS = HUBS;
 const PAYMENT_METHODS = [
-  { id: 'Online test', label: 'Pay online now', sublabel: 'UPI, card, net banking or wallet. Confirmed instantly.' },
+  { id: 'Online', label: 'Pay online now', sublabel: 'UPI, card, net banking or wallet. Confirmed instantly.' },
   { id: 'Cash', label: 'Pay at pickup', sublabel: 'Pay in cash at the hub when you collect the car.' },
 ];
 const STEPS = ['Trip', 'Driver', 'Confirm'];
@@ -94,7 +95,9 @@ export default function BookingPage() {
   const [loadError, setLoadError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState(null); // { status, message } from POST /bookings
-  const [created, setCreated] = useState(null); // saved booking waiting for its test payment
+  const [created, setCreated] = useState(null); // saved booking waiting for its online payment
+  // null until the server says whether online payment (Razorpay) is available
+  const [onlineAvailable, setOnlineAvailable] = useState(null);
   const [discountLoading, setDiscountLoading] = useState(false);
   const [discountInfo, setDiscountInfo] = useState(null);
   const { errors, field, errorId, clear, check, setErrors } = useFieldErrors('booking');
@@ -121,7 +124,7 @@ export default function BookingPage() {
       pickupDate: isDay(trip.from) ? trip.from : '',
       returnDate: isDay(trip.to) ? trip.to : '',
       pickupLocation: HUBS.includes(trip.location) ? trip.location : '',
-      paymentMethod: 'Online test',
+      paymentMethod: 'Online',
       discountCode: '',
       useLoyaltyPoints: false,
       customerName: '',
@@ -144,6 +147,17 @@ export default function BookingPage() {
 
   // Loyalty points change with every booking: price the estimate from a fresh profile
   useEffect(() => { refreshUser(); }, [refreshUser]);
+
+  // Online payment is offered only when the server has Razorpay set up
+  useEffect(() => {
+    let live = true;
+    getPaymentConfig().then(({ razorpay }) => {
+      if (!live) return;
+      setOnlineAvailable(razorpay);
+      if (!razorpay) setForm((p) => ({ ...p, paymentMethod: 'Cash' }));
+    });
+    return () => { live = false; };
+  }, []);
 
   // Once the full profile is in (the saved session only keeps name and email), fill any empty fields
   const prefilled = useRef(false);
@@ -327,6 +341,11 @@ export default function BookingPage() {
       } else {
         // The points balance changed: fetch it again so the fare shown is the one that will be charged
         if (status === 409 && code === 'POINTS_CHANGED') refreshUser();
+        // Online payment was switched off on the server: offer pay at pickup instead
+        if (code === 'ONLINE_PAYMENTS_OFF') {
+          setOnlineAvailable(false);
+          setForm((p) => ({ ...p, paymentMethod: 'Cash' }));
+        }
         // Other conflicts (the car or the account is busy for a moment) keep the dates: retry from here
         if (status === 400) loadCar(true);
         setSubmitError({ status, message });
@@ -522,14 +541,16 @@ export default function BookingPage() {
                 <div className="mt-5 grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Payment method">
                   {PAYMENT_METHODS.map((pm) => {
                     const on = form.paymentMethod === pm.id;
+                    const off = pm.id === 'Online' && onlineAvailable === false;
                     return (
                       <button
                         key={pm.id}
                         type="button"
                         role="radio"
                         aria-checked={on}
+                        disabled={off}
                         onClick={() => setForm((p) => ({ ...p, paymentMethod: pm.id }))}
-                        className={`rounded-chip border p-5 text-left transition-[border-color,box-shadow,transform] duration-200 ease-out active:scale-[0.98] ${on ? 'border-ink ring-1 ring-ink' : 'border-line hover:border-ink'}`}
+                        className={`rounded-chip border p-5 text-left transition-[border-color,box-shadow,transform] duration-200 ease-out active:scale-[0.98] ${on ? 'border-ink ring-1 ring-ink' : 'border-line hover:border-ink'} disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-line`}
                       >
                         <span className="flex items-center justify-between gap-3">
                           <span className="font-semibold">{pm.label}</span>
@@ -537,7 +558,7 @@ export default function BookingPage() {
                             {on && <span className="h-2.5 w-2.5 rounded-full bg-ink animate-[dot-in_220ms_var(--ease-out)_backwards]" />}
                           </span>
                         </span>
-                        <span className="mt-1.5 block text-sm text-muted">{pm.sublabel}</span>
+                        <span className="mt-1.5 block text-sm text-muted">{off ? 'Not available right now. Pay at pickup instead.' : pm.sublabel}</span>
                       </button>
                     );
                   })}
