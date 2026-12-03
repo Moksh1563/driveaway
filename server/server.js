@@ -140,6 +140,7 @@ app.use((err, req, res, next) => {
 
 const { createTransporter } = require('./utils/emailService');
 const { razorpayStatus } = require('./utils/razorpay');
+const { sweepPendingAlerts } = require('./utils/carAlertService');
 
 const PORT = process.env.PORT || 5000;
 
@@ -166,6 +167,13 @@ const start = async () => {
     reportEmailMode();
     console.log(razorpayStatus());
   });
+
+  // Hourly: email customers waiting for a car whose maintenance window has ended by itself
+  const ALERT_SWEEP_MS = 60 * 60 * 1000;
+  const alertSweep = setInterval(() => {
+    sweepPendingAlerts().catch((err) => console.error('Alert sweep failed:', err.message));
+  }, ALERT_SWEEP_MS);
+  alertSweep.unref();
 
   // Graceful shutdown on deploys/restarts: stop taking new requests, let in-flight ones finish,
   // then close the database connection. Forced exit after 10 s so a stuck request can't block it.

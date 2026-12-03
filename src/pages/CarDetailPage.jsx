@@ -18,7 +18,7 @@ import { carTitle, paintFor, paintStyle, pluralLower, rupees } from '../theme/pa
 import { Bone, CarDetailSkeleton } from '../components/ui/Skeletons';
 import { SPRING, viewSwap } from '../theme/motion';
 import { isCarMorphing } from '../components/cars/useCarMorph';
-import { formatDay } from '../utils/dates';
+import { formatDay, maintenanceText } from '../utils/dates';
 import usePageTitle from '../hooks/usePageTitle';
 
 // How long the card-to-hero photo morph takes to land (the view transition's group glide is 520ms)
@@ -92,13 +92,17 @@ export default function CarDetailPage() {
   // The page itself, for a car from the card (preview) or the full record
   const renderCar = () => {
     const paint = paintFor(car.type);
-    // car.status is the effective status: Maintenance (set by the admin), Rented (a booking covers
-    // today) or Available. Only Maintenance stops new bookings; a booked car can take later dates.
-    const inMaintenance = car.status === 'Maintenance' || car.adminStatus === 'Maintenance';
+    // car.status is today's effective status: Maintenance, Rented (a booking covers today) or Available.
+    // car.maintenance is the admin's window {from, to}, or {open: true} for "until further notice".
+    // Only open-ended maintenance stops new bookings; a window or a booking just blocks those days.
+    const maintenance = car.maintenance || (car.status === 'Maintenance' ? { open: true } : null);
+    const inMaintenance = Boolean(maintenance?.open);
+    const maintenanceWindow = maintenance && !maintenance.open ? maintenanceText(maintenance) : '';
     const bookedNow = !inMaintenance && (car.bookedNow || car.status === 'Rented');
     const available = !inMaintenance && !bookedNow;
     const freeFrom = bookedNow && car.nextFreeDate ? formatDay(car.nextFreeDate, { day: 'numeric', month: 'short' }) : '';
-    const statusNote = inMaintenance ? 'In maintenance' : bookedNow ? (freeFrom ? `Booked until ${freeFrom}` : 'Booked right now') : '';
+    const statusNote = inMaintenance ? 'In maintenance'
+      : maintenanceWindow || (bookedNow ? (freeFrom ? `Booked until ${freeFrom}` : 'Booked right now') : '');
     const images = ['main', 'img1', 'img2', 'img3', 'img4'].map((key) => ({ key, src: car.images?.[key] })).filter((i) => i.src);
     const currentImage = car.images?.[activeImage] || car.images?.main;
     const credit = (car.imageCredits || []).find((c) => c.url === currentImage);
@@ -235,6 +239,11 @@ export default function CarDetailPage() {
                 </a>
               )}
 
+              {maintenanceWindow && !inMaintenance && (
+                <p className="mt-6 rounded-xl bg-ink/[0.05] px-4 py-3 text-sm">
+                  <strong>{maintenanceWindow}.</strong> You can book it for any other dates.
+                </p>
+              )}
               {available && (
                 <button type="button" onClick={book} className="btn-paint mt-6 w-full !py-4 text-base">
                   Book this car <ArrowRight className="h-5 w-5" />

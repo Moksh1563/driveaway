@@ -10,7 +10,9 @@ const { buildInvoicePdf, invoiceFilename } = require('../utils/invoicePdf');
 const { escapeRegex, isValidEmail } = require('../middleware/securityMiddleware');
 const { parseDay, todayStart, addDays, billingDays, MAX_LEAD_DAYS, MAX_DURATION_DAYS } = require('../utils/dates');
 const { evaluateDiscount, claimDiscountUse, releaseDiscountUse } = require('../utils/discounts');
-const { ACTIVE_BOOKING_STATUSES, adminStatusOf, findClash, lockCar, lockUser } = require('../utils/carAvailability');
+const {
+  ACTIVE_BOOKING_STATUSES, maintenanceClash, maintenanceMessage, findClash, lockCar, lockUser,
+} = require('../utils/carAvailability');
 const {
   allowedNextStatuses, bookingView, cancelBooking: cancelWithEffects, confirmBooking, completeBooking, recordPayment,
 } = require('../utils/bookingLifecycle');
@@ -122,8 +124,9 @@ exports.createBooking = async (req, res) => {
 
     const car = await Car.findById(carId).lean();
     if (!car) return res.status(404).json({ message: 'Car not found' });
-    if (adminStatusOf(car) === 'Maintenance') {
-      return res.status(400).json({ message: 'This car is in maintenance and cannot be booked right now' });
+    const maintenance = maintenanceClash(car, pickup, ret);
+    if (maintenance) {
+      return res.status(400).json({ code: 'IN_MAINTENANCE', message: `${maintenanceMessage(maintenance)} Choose dates outside that.` });
     }
 
     // Taken dates get their answer first, before any code is looked at, so a clashing request
@@ -190,6 +193,13 @@ exports.createBooking = async (req, res) => {
     try {
       const clash = await findClash(car._id, pickup, ret);
       if (clash) return res.status(409).json(DATES_TAKEN);
+      // The admin may have set maintenance dates since the first check
+      const current = await Car.findById(car._id).select('status maintenanceFrom maintenanceTo').lean();
+      if (!current) return res.status(404).json({ message: 'Car not found' });
+      const nowInMaintenance = maintenanceClash(current, pickup, ret);
+      if (nowInMaintenance) {
+        return res.status(400).json({ code: 'IN_MAINTENANCE', message: `${maintenanceMessage(nowInMaintenance)} Choose dates outside that.` });
+      }
 
       // Spend the points atomically: only if the balance still covers them right now
       if (loyaltyPointsUsed > 0) {

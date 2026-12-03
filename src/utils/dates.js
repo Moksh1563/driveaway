@@ -45,6 +45,22 @@ export const tripDays = (pickup, ret) => {
 /** Half-open overlap of two [start, end) day ranges. */
 export const overlaps = (aStart, aEnd, bStart, bEnd) => aStart < bEnd && aEnd > bStart;
 
+/**
+ * The car's maintenance from the API ({from, to, open} or null) as blocked days [start, end):
+ * both maintenance days are included, so the day after it ends is the first free one.
+ * Null when there are no dates (open-ended maintenance blocks everything instead).
+ */
+export const maintenanceRange = (m) => (m && !m.open && isDay(m.from) && isDay(m.to)
+  ? { start: m.from, end: addDays(m.to, 1) }
+  : null);
+
+/** "In maintenance from 5 Dec to 9 Dec" (or "until further notice" when no end date is set). */
+export const maintenanceText = (m, opts = { day: 'numeric', month: 'short' }) => {
+  if (!m) return '';
+  if (m.open || !isDay(m.from) || !isDay(m.to)) return 'In maintenance until further notice';
+  return `In maintenance from ${formatDay(m.from, opts)} to ${formatDay(m.to, opts)}`;
+};
+
 /** A stored date shown as its IST calendar day, e.g. "5 Dec 2026". */
 export const formatDay = (value, opts = { day: 'numeric', month: 'short', year: 'numeric' }) => {
   if (!value) return '';

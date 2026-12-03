@@ -10,9 +10,14 @@ const carSchema = new mongoose.Schema({
     validate: { validator: (v) => v == null || v <= new Date().getFullYear() + 2, message: 'Model year is too far in the future' },
   },
   dailyRate:        { type: Number, required: [true, 'Daily rate is required'], min: [1, 'Daily rate must be at least ₹1'] },
-  // Set by the admin: 'Available' or 'Maintenance'. 'Rented' is only kept for older data and is
-  // treated as 'Available'; whether a car is out right now is worked out from its bookings.
+  // 'Available' for every car the admin manages through maintenance dates below. A stored
+  // 'Maintenance' without dates (older data) means off the road until further notice; 'Rented' is
+  // only kept for older data and counts as 'Available'. Bookings decide when a car is out on a trip.
   status:           { type: String, enum: ['Available', 'Rented', 'Maintenance'], default: 'Available' },
+  // Maintenance window set by the admin: India calendar days stored as UTC midnight, both days
+  // included (from 5 Dec to 9 Dec blocks 5-9 Dec; a trip can start on 10 Dec). Both or neither.
+  maintenanceFrom:  { type: Date, default: null },
+  maintenanceTo:    { type: Date, default: null },
   fuelType:         { type: String, enum: ['Petrol', 'Diesel', 'Electric', 'Hybrid'], default: 'Petrol' },
   transmission:     { type: String, enum: ['Manual', 'Automatic'], default: 'Manual' },
   seats:            { type: Number, default: 5, min: [1, 'Seats must be at least 1'] },
@@ -45,6 +50,7 @@ const carSchema = new mongoose.Schema({
 
 // Indexes for the fleet filters and sorts used by GET /api/cars
 carSchema.index({ status: 1, createdAt: -1 });
+carSchema.index({ maintenanceTo: 1, maintenanceFrom: 1 });
 carSchema.index({ type: 1, dailyRate: 1 });
 carSchema.index({ dailyRate: 1 });
 carSchema.index({ averageRating: -1 });

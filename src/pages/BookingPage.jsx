@@ -6,8 +6,9 @@
  *  - Step 1: Trip dates & Ahmedabad pickup hub selection
  *  - Step 2: Driver details & verification credentials
  *  - Step 3: Fare estimate, promo discounts, loyalty points & payment
- * The server prices and saves every booking unpaid. Paying online then opens the Driveaway test
- * checkout (a simulated payment) for the saved booking; paying at pickup needs nothing more.
+ * The server prices and saves every booking unpaid. Paying online then opens Razorpay Checkout (test
+ * mode, when the server has Razorpay keys) or the simulated Driveaway test checkout for the saved
+ * booking; paying at pickup needs nothing more.
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -31,7 +32,10 @@ import { sizedImage, handleImageError } from '../utils/image';
 import { carTitle, paintFor, paintStyle, rupees } from '../theme/paints';
 import { HUBS } from '../theme/hubs';
 import { BookingSkeleton } from '../components/ui/Skeletons';
-import { MAX_DAYS_AHEAD, MAX_TRIP_DAYS, addDays, formatDay, isDay, istDay, overlaps, todayIST, tripDays, yearsBefore } from '../utils/dates';
+import {
+  MAX_DAYS_AHEAD, MAX_TRIP_DAYS, addDays, formatDay, isDay, istDay, maintenanceRange, maintenanceText, overlaps, todayIST,
+  tripDays, yearsBefore,
+} from '../utils/dates';
 
 const LOCATIONS = HUBS;
 const PAYMENT_METHODS = [
@@ -210,6 +214,10 @@ export default function BookingPage() {
     [car]
   );
   const clash = totalDays > 0 ? booked.find((r) => overlaps(r.from, r.to, form.pickupDate, form.returnDate)) : null;
+  // The admin's maintenance window blocks its days like a booking (both its days included)
+  const workshop = maintenanceRange(car?.maintenance);
+  const workshopNote = workshop ? maintenanceText(car.maintenance) : '';
+  const inWorkshop = Boolean(workshop && totalDays > 0 && overlaps(workshop.start, workshop.end, form.pickupDate, form.returnDate));
 
   const today = todayIST();
   const lastPickup = addDays(today, MAX_DAYS_AHEAD);
@@ -256,7 +264,9 @@ export default function BookingPage() {
     if (!isDay(form.returnDate)) e.returnDate = 'Choose a return date';
     else if (isDay(form.pickupDate) && form.returnDate <= form.pickupDate) e.returnDate = 'Return must be after the pickup date';
     else if (totalDays > MAX_TRIP_DAYS) e.returnDate = `A trip can last at most ${MAX_TRIP_DAYS} days`;
-    if (!e.pickupDate && !e.returnDate && clash) {
+    if (!e.pickupDate && !e.returnDate && inWorkshop) {
+      e.pickupDate = `${workshopNote}. Choose dates outside that.`;
+    } else if (!e.pickupDate && !e.returnDate && clash) {
       e.pickupDate = `Already booked from ${formatDay(clash.from)} to ${formatDay(clash.to)}. Choose dates outside that range.`;
     }
     if (form.discountCode.trim() && !discountInfo) {
@@ -306,8 +316,9 @@ export default function BookingPage() {
       const status = err.response?.status;
       const code = err.response?.data?.code;
       const message = err.response?.data?.message || 'Booking failed. Please try again.';
-      if (status === 409 && code === 'DATES_TAKEN') {
-        // Someone booked these dates first: back to the dates, with the latest booked ranges
+      if ((status === 409 && code === 'DATES_TAKEN') || code === 'IN_MAINTENANCE') {
+        // Someone booked these dates first, or the car went into maintenance on them:
+        // back to the dates, with the latest booked ranges and maintenance window
         loadCar(true);
         goToStep(1);
         const dateError = { pickupDate: message };
@@ -358,7 +369,8 @@ export default function BookingPage() {
   }
 
   const paint = paintFor(car.type);
-  const inMaintenance = car.status === 'Maintenance' || car.adminStatus === 'Maintenance';
+  // Only maintenance with no end date stops every booking; a dated window just blocks its days
+  const inMaintenance = car.maintenance ? Boolean(car.maintenance.open) : car.status === 'Maintenance';
 
   if (inMaintenance) {
     return (
@@ -470,12 +482,25 @@ export default function BookingPage() {
                     </p>
                   </div>
                   <div aria-live="polite" className="sm:col-span-3">
-                    {clash && !errors.pickupDate && (
+                    {inWorkshop && !errors.pickupDate && (
+                      <p className={`text-sm font-semibold text-warn ${NOTE_IN}`}>
+                        These dates fall in its maintenance. {workshopNote}.
+                      </p>
+                    )}
+                    {!inWorkshop && clash && !errors.pickupDate && (
                       <p className={`text-sm font-semibold text-warn ${NOTE_IN}`}>
                         These dates overlap a booking from {formatDay(clash.from, SHORT_DAY)} to {formatDay(clash.to, SHORT_DAY)}.
                       </p>
                     )}
                   </div>
+                  {workshopNote && (
+                    <div className="rounded-xl border border-line px-4 py-3 text-sm sm:col-span-3">
+                      <p className="font-semibold">{workshopNote}</p>
+                      <p className="mt-1 text-xs text-muted">
+                        It can be picked up again from {formatDay(workshop.end, SHORT_DAY)}, and a trip can end on {formatDay(car.maintenance.from, SHORT_DAY)}.
+                      </p>
+                    </div>
+                  )}
                   {booked.length > 0 && (
                     <div className="rounded-xl border border-line px-4 py-3 text-sm sm:col-span-3">
                       <p className="font-semibold">Already booked</p>
