@@ -3,7 +3,7 @@
 **Ahmedabad's premier car rental web application.** Built as a full-stack MERN project for Semester 5.
 
 It is a demonstration project and never takes real money. Online payment goes through **Razorpay in
-test mode** when its test keys are set, and otherwise through a simulated, clearly labelled **test checkout**.
+test mode** when its test keys are set; without them online payment is off and customers pay at pickup.
 
 ---
 
@@ -43,13 +43,13 @@ test mode** when its test keys are set, and otherwise through a simulated, clear
     Razorpay order for the booking's total, the site opens Razorpay Checkout, and the server checks the
     payment signature and asks Razorpay what was paid before it confirms the booking. Use Razorpay's test
     cards or test UPI ID; no real money moves. Only `rzp_test_` keys are used.
-  - **Simulated test checkout** (no keys): the site sends only the chosen test method, and the **server**
-    records the payment, makes its `pay_…` reference and confirms the booking.
+  - **No keys**: online payment is turned off. The booking page shows "Pay online now" as unavailable,
+    the server refuses online bookings and the Razorpay endpoints, and customers pay cash at the hub.
 
   An account can hold at most 3 unpaid upcoming bookings.
 - **Cancelling** is possible up to the day before pickup. Used loyalty points come back, the promo code use is
-  released, and a paid booking is refunded: a Razorpay payment gets a real Razorpay test refund, a simulated
-  one is marked as refunded.
+  released, and a paid booking is refunded: a Razorpay payment gets a real Razorpay test refund; an older
+  simulated-checkout payment is marked as refunded.
 - **Loyalty points**: 1 point per ₹100 of the final fare, credited once when the trip is completed;
   10 points = ₹1 off, up to 50% of a fare.
 - **Promo codes** can have a cap, a minimum booking amount, an expiry date, a total number of uses and a
@@ -102,14 +102,14 @@ cp server/.env.example server/.env
 
 Then edit `server/.env`:
 
-- `JWT_SECRET`: required, at least 16 characters. Make one with
+- `JWT_SECRET`: required, at least 32 characters. Make one with
   `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
 - `MONGO_URI`: `mongodb://127.0.0.1:27017/driveaway` for a local MongoDB (the default), or your Atlas
   connection string.
 - Email settings are optional. Without them the site works and simply sends no email.
 - `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` are optional: paste your Razorpay **test** keys (Dashboard in Test
-  Mode → Account & Settings → API Keys) to pay through Razorpay Checkout. Leave them empty for the
-  simulated test checkout. The server log says which one is in use.
+  Mode → Account & Settings → API Keys) to pay through Razorpay Checkout. Leave them empty to turn
+  online payment off (pay at pickup only). The server log says which mode is in use.
 
 The website itself needs no `.env` locally: Vite forwards `/api` to the API on port 5000.
 
@@ -208,6 +208,19 @@ bookings (including simultaneous ones), loyalty points, promo code limits, cance
 customer deletion, invoices and input validation.
 
 For the website: `npm run lint` and `npm run build`.
+
+The Postman collection in [`postman/driveaway.postman_collection.json`](postman/driveaway.postman_collection.json)
+calls every API endpoint with a status check on each. Fill in `baseUrl` and the demo passwords in its
+variables, then run it in Postman or with `npx newman run postman/driveaway.postman_collection.json`.
+
+---
+
+## 📄 Documentation
+
+- [User manual](docs/user-manual.pdf): customer and admin guide with screenshots
+- [Final project report](docs/Driveaway_FinalReport_v3.pdf) (UDP-I, Semester 5)
+- [DEPLOY.md](DEPLOY.md): deployment on Vercel, Render and MongoDB Atlas
+- [DESIGN.md](DESIGN.md): the design system
 
 ---
 
