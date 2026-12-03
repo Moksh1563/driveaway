@@ -5,15 +5,16 @@ const Booking = require('../models/Booking');
 const Car = require('../models/Car');
 const User = require('../models/User');
 const generateInvoiceNumber = require('../utils/generateInvoiceNumber');
-const { sendBookingConfirmationEmail, sendBookingStatusUpdateEmail, sendPaymentReceivedEmail } = require('../utils/emailService');
+const { sendBookingConfirmationEmail, sendBookingStatusUpdateEmail } = require('../utils/emailService');
 const { buildInvoicePdf, invoiceFilename } = require('../utils/invoicePdf');
 const { escapeRegex, isValidEmail } = require('../middleware/securityMiddleware');
 const { parseDay, todayStart, addDays, billingDays, MAX_LEAD_DAYS, MAX_DURATION_DAYS } = require('../utils/dates');
 const { evaluateDiscount, claimDiscountUse, releaseDiscountUse } = require('../utils/discounts');
 const { ACTIVE_BOOKING_STATUSES, adminStatusOf, findClash, lockCar, lockUser } = require('../utils/carAvailability');
 const {
-  allowedNextStatuses, bookingView, cancelBooking: cancelWithEffects, confirmBooking, completeBooking,
+  allowedNextStatuses, bookingView, cancelBooking: cancelWithEffects, confirmBooking, completeBooking, recordPayment,
 } = require('../utils/bookingLifecycle');
+const { razorpayEnabled } = require('../utils/razorpay');
 
 const BOOKING_STATUSES = ['Pending', 'Confirmed', 'Completed', 'Cancelled'];
 const MAX_UNPAID_BOOKINGS = 3;
@@ -353,7 +354,8 @@ exports.cancelBooking = async (req, res) => {
   }
 };
 
-// @desc   Record a payment: the owner's simulated test checkout, or cash collected by an admin
+// @desc   Record a payment: the owner's simulated test checkout (only while Razorpay is off),
+//         or cash collected by an admin. Razorpay payments go through /:id/razorpay/verify.
 // @route  PATCH /api/bookings/:id/payment
 exports.markPaymentComplete = async (req, res) => {
   try {
@@ -372,37 +374,26 @@ exports.markPaymentComplete = async (req, res) => {
           : 'Choose UPI, CARD, NETBANKING or WALLET to pay online.',
       });
     }
+    if (!isAdmin && razorpayEnabled()) {
+      return res.status(400).json({ code: 'USE_RAZORPAY', message: 'Online payments go through Razorpay. Refresh the page and pay again.' });
+    }
     if (booking.status === 'Cancelled') return res.status(400).json({ message: 'Cannot pay for a cancelled booking' });
     if (booking.paymentCompleted) return res.status(400).json({ message: 'This booking is already paid' });
 
     const today = todayStart();
-    const filter = { _id: booking._id, paymentCompleted: false, status: booking.status };
+    const extraFilter = {};
     if (!isAdmin) {
       if (booking.status !== 'Pending') return res.status(400).json({ message: 'Only bookings waiting for payment can be paid' });
       if (booking.returnDate <= today) return res.status(400).json({ message: 'This booking has ended and can no longer be paid online' });
-      filter.returnDate = { $gt: today };
+      extraFilter.returnDate = { $gt: today };
     }
 
-    const set = {
-      paymentCompleted: true,
-      paymentCompletedAt: new Date(),
-      paidAmount: booking.totalAmount,
-      paymentMethod: choice.kind === 'cash' ? 'Cash' : `Online test (${choice.method})`,
-    };
     // The reference is made here; anything the client sends is ignored
-    if (choice.kind === 'test') set.paymentId = paymentReference();
-    if (booking.status === 'Pending') set.status = 'Confirmed';
-
-    // Single-use transition: only one request can turn an unpaid booking into a paid one
-    const updated = await Booking.findOneAndUpdate(filter, { $set: set }, { new: true });
+    const payment = choice.kind === 'cash'
+      ? { paymentMethod: 'Cash' }
+      : { paymentMethod: `Online test (${choice.method})`, paymentId: paymentReference() };
+    const updated = await recordPayment(booking, payment, extraFilter);
     if (!updated) return res.status(400).json({ message: 'This booking can no longer be paid. Refresh and try again.' });
-
-    // Email the paid invoice (it can only become paid once, so this sends once)
-    Booking.findById(updated._id)
-      .populate('car', 'name company type dailyRate')
-      .populate('user', 'name email phone')
-      .then((full) => sendPaymentReceivedEmail({ booking: full, car: full.car, user: full.user }))
-      .catch((err) => console.error('Email send error:', err));
 
     res.json(bookingView(updated, today));
   } catch (error) {

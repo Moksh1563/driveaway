@@ -155,6 +155,8 @@ before(async () => {
       MONGO_URI: TEST_URI,
       MONGODB_URI: TEST_URI,
       EMAIL_USER: '', EMAIL_PASS: '', BREVO_API_KEY: '', EMAIL_FROM: '',
+      // The suite pays through the simulated test checkout, never a real gateway
+      RAZORPAY_KEY_ID: '', RAZORPAY_KEY_SECRET: '',
       NODE_ENV: 'test',
     },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -487,6 +489,46 @@ test('owners cannot record non-test payment methods; the older test-method body 
   assert.match(legacy.data.paymentId, /^pay_[A-Za-z0-9]{14}$/);
   assert.notEqual(legacy.data.paymentId, 'pay_FORGED');
 });
+
+test('without Razorpay keys the site uses the test checkout and the Razorpay endpoints are off', async () => {
+  const config = await api('GET', '/payments/config');
+  assert.equal(config.status, 200);
+  assert.deepEqual(config.data, { razorpay: false, keyId: null });
+  const order = await api('POST', `/bookings/${bPendingId}/razorpay/order`, { token: users.b.token });
+  assert.equal(order.status, 503);
+  const verify = await api('POST', `/bookings/${bPendingId}/razorpay/verify`, {
+    token: users.b.token,
+    body: { razorpay_order_id: 'order_TEST123456', razorpay_payment_id: 'pay_TEST123456', razorpay_signature: 'x' },
+  });
+  assert.equal(verify.status, 503);
+});
+
+test('Razorpay signatures: only the HMAC of order|payment with the secret is accepted; only test keys turn it on', () => {
+  const { verifySignature, methodLabel, razorpayEnabled } = require('../utils/razorpay');
+  const secret = 'test_secret_value';
+  const good = crypto.createHmac('sha256', secret).update('order_ABC123|pay_XYZ789').digest('hex');
+  assert.equal(verifySignature('order_ABC123', 'pay_XYZ789', good, secret), true);
+  assert.equal(verifySignature('order_ABC123', 'pay_OTHER1', good, secret), false, 'another payment');
+  assert.equal(verifySignature('order_ABC123', 'pay_XYZ789', good.slice(0, -1), secret), false, 'truncated');
+  assert.equal(verifySignature('order_ABC123', 'pay_XYZ789', good, 'other_secret'), false, 'another secret');
+  assert.equal(verifySignature('order_ABC123', 'pay_XYZ789', undefined, secret), false);
+  assert.equal(methodLabel('upi'), 'Razorpay (UPI)');
+  assert.equal(methodLabel('emi'), 'Razorpay');
+
+  const saved = { id: process.env.RAZORPAY_KEY_ID, secret: process.env.RAZORPAY_KEY_SECRET };
+  try {
+    Object.assign(process.env, { RAZORPAY_KEY_ID: 'rzp_live_abc', RAZORPAY_KEY_SECRET: 's' });
+    assert.equal(razorpayEnabled(), false, 'live keys are never used');
+    process.env.RAZORPAY_KEY_ID = 'rzp_test_abc';
+    assert.equal(razorpayEnabled(), true);
+  } finally {
+    for (const [key, value] of [['RAZORPAY_KEY_ID', saved.id], ['RAZORPAY_KEY_SECRET', saved.secret]]) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+});
+
 
 test('admin can record cash collected at the hub', async () => {
   const r = await api('PATCH', `/bookings/${bCashId}/payment`, { token: adminToken, body: { method: 'CASH' } });
