@@ -14,6 +14,12 @@ const absoluteShareImages = () => ({
 
 export default defineConfig({
   plugins: [react(), absoluteShareImages()],
+  // npm test: React Testing Library tests in src/tests, run in a simulated browser (jsdom)
+  test: {
+    environment: 'jsdom',
+    include: ['src/**/*.test.{js,jsx}'],
+    setupFiles: ['./src/tests/setup.js'],
+  },
   server: {
     proxy: {
       '/api': 'http://localhost:5000',

@@ -18,7 +18,7 @@ test mode** when its test keys are set; without them online payment is off and c
 | Uploads | multer (in memory), images stored in MongoDB |
 | PDF invoices | jsPDF + jspdf-autotable, generated on the server |
 | Email | Brevo HTTP API, or Gmail SMTP through Nodemailer |
-| Tests | Node's built-in test runner (`node:test`), end-to-end against a separate test database |
+| Tests | API: Node's built-in test runner (`node:test`), end-to-end against a separate test database. Website: Vitest + React Testing Library |
 | Hosting | Vercel (website), Render free plan (API), MongoDB Atlas M0 (database). See [DEPLOY.md](DEPLOY.md) |
 
 ---
@@ -207,7 +207,17 @@ It covers sign-in and admin protection, server-side prices, payments that can't 
 bookings (including simultaneous ones), loyalty points, promo code limits, cancelling, maintenance,
 customer deletion, invoices and input validation.
 
-For the website: `npm run lint` and `npm run build`.
+For the website, from the project root:
+
+```bash
+npm test        # React Testing Library tests (Vitest, simulated browser)
+npm run lint
+npm run build
+```
+
+The website tests in `src/tests/` render components and pages without a server: a render test (the 404 page,
+the star rating), click tests (picking a star, showing and hiding the password) and form-submit tests (a
+successful sign-in opens the dashboard; a failed one shows the server's message and stays on the page).
 
 The Postman collection in [`postman/driveaway.postman_collection.json`](postman/driveaway.postman_collection.json)
 calls every API endpoint with a status check on each. Fill in `baseUrl` and the demo passwords in its
