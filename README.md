@@ -218,7 +218,8 @@ variables, then run it in Postman or with `npx newman run postman/driveaway.post
 ## 📄 Documentation
 
 - [User manual](docs/user-manual.pdf): customer and admin guide with screenshots
-- [Final project report](docs/Driveaway_FinalReport_v3.pdf) (UDP-I, Semester 5)
+- [Final project report](docs/GroupSem5_FS_G01_Driveaway_FinalReport.pdf) (UDP-I, Semester 5; [Word version](docs/Driveaway_FinalReport.docx))
+- [Final presentation](docs/Driveaway_Presentation.pptx): editable PowerPoint deck
 - [DEPLOY.md](DEPLOY.md): deployment on Vercel, Render and MongoDB Atlas
 - [DESIGN.md](DESIGN.md): the design system
 
