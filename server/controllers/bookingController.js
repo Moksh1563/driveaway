@@ -8,6 +8,7 @@ const { sendBookingConfirmationEmail, sendBookingStatusUpdateEmail } = require('
 const { buildInvoicePdf, invoiceFilename } = require('../utils/invoicePdf');
 const { escapeRegex, isValidEmail } = require('../middleware/securityMiddleware');
 const { parseDay, todayStart, addDays, billingDays, MAX_LEAD_DAYS, MAX_DURATION_DAYS } = require('../utils/dates');
+const { checkDriverDetails } = require('../utils/driverDetails');
 const { evaluateDiscount, claimDiscountUse, releaseDiscountUse } = require('../utils/discounts');
 const {
   ACTIVE_BOOKING_STATUSES, maintenanceClash, maintenanceMessage, findClash, lockCar, lockUser,
@@ -66,10 +67,7 @@ exports.createBooking = async (req, res) => {
     const {
       car: carId, pickupDate, returnDate, pickupLocation,
       discountCode, useLoyaltyPoints, paymentMethod,
-      customerName, customerEmail, customerPhone,
-      licenseNumber, dateOfBirth, address, drivingExperience,
-      idProofType, idProofNumber, emergencyContact, emergencyPhone,
-      specialRequirements, bookingNotes,
+      customerEmail, drivingExperience, specialRequirements, bookingNotes,
     } = req.body;
 
     if (!mongoose.isValidObjectId(carId)) return res.status(400).json({ message: 'Invalid car selected' });
@@ -95,6 +93,9 @@ exports.createBooking = async (req, res) => {
     if (discountCode !== undefined && discountCode !== null && typeof discountCode !== 'string') {
       return res.status(400).json({ message: 'Invalid discount code' });
     }
+    // Every driver detail except the contact email and requests is required (utils/driverDetails.js)
+    const driver = checkDriverDetails(req.body);
+    if (driver.message) return res.status(400).json({ code: 'DRIVER_DETAILS', message: driver.message });
     const code = typeof discountCode === 'string' ? discountCode.trim() : '';
     const contactEmail = typeof customerEmail === 'string' ? customerEmail.trim() : '';
     if (contactEmail && !isValidEmail(contactEmail)) {
@@ -202,9 +203,9 @@ exports.createBooking = async (req, res) => {
       booking = await createWithInvoiceNumber({
         user: req.user.id,
         car: car._id,
-        customerName: str(customerName, 80) || user.name,
+        customerName: driver.values.customerName,
         customerEmail: contactEmail || user.email,
-        customerPhone: str(customerPhone, 20) || user.phone,
+        customerPhone: driver.values.customerPhone,
         pickupDate: pickup,
         returnDate: ret,
         pickupLocation: str(pickupLocation, 120),
@@ -220,14 +221,14 @@ exports.createBooking = async (req, res) => {
         paymentMethod: method,
         paymentCompleted: false,
         status: 'Pending',
-        licenseNumber: str(licenseNumber, 40),
-        dateOfBirth: dateOfBirth && !isNaN(new Date(dateOfBirth)) ? dateOfBirth : undefined,
-        address: str(address),
+        licenseNumber: driver.values.licenseNumber,
+        dateOfBirth: driver.values.dateOfBirth,
+        address: driver.values.address,
         drivingExperience: Number.isFinite(Number(drivingExperience)) ? Number(drivingExperience) : undefined,
-        idProofType: str(idProofType, 40),
-        idProofNumber: str(idProofNumber, 40),
-        emergencyContact: str(emergencyContact, 80),
-        emergencyPhone: str(emergencyPhone, 20),
+        idProofType: driver.values.idProofType,
+        idProofNumber: driver.values.idProofNumber,
+        emergencyContact: driver.values.emergencyContact,
+        emergencyPhone: driver.values.emergencyPhone,
         specialRequirements: str(specialRequirements, 1000),
         bookingNotes: str(bookingNotes, 1000),
       });

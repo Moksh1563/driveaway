@@ -27,7 +27,7 @@ import FieldError, { ERROR_IN as NOTE_IN } from '../components/booking/FieldErro
 import GlideNumber from '../components/booking/GlideNumber';
 import DrawnCheck from '../components/booking/DrawnCheck';
 import { EASE, LAYOUT, SPRING, viewSwap } from '../theme/motion';
-import useFieldErrors, { isEmail, isIndianMobile, isLicence } from '../hooks/useFieldErrors';
+import useFieldErrors, { ID_PROOFS, isEmail, isIdNumber, isIndianMobile, isLicence, mobileDigits } from '../hooks/useFieldErrors';
 import usePageTitle from '../hooks/usePageTitle';
 import { sizedImage, handleImageError } from '../utils/image';
 import { carTitle, paintFor, paintStyle, rupees } from '../theme/paints';
@@ -298,12 +298,22 @@ export default function BookingPage() {
     else if (!isIndianMobile(form.customerPhone)) e.customerPhone = 'Enter a 10-digit Indian mobile number, like 98765 43210';
     if (!form.licenseNumber.trim()) e.licenseNumber = 'Enter the driving licence number';
     else if (!isLicence(form.licenseNumber)) e.licenseNumber = 'Enter the licence number as printed, like GJ01 2020 0001234';
-    if (form.customerEmail.trim() && !isEmail(form.customerEmail)) e.customerEmail = 'Enter a valid email, like you@example.com';
-    if (form.dateOfBirth) {
-      if (!isDay(form.dateOfBirth) || form.dateOfBirth > today) e.dateOfBirth = 'Enter a real date of birth';
-      else if (form.dateOfBirth > dobMax) e.dateOfBirth = 'The driver must be at least 18';
+    if (!form.dateOfBirth) e.dateOfBirth = "Enter the driver's date of birth";
+    else if (!isDay(form.dateOfBirth) || form.dateOfBirth > today || form.dateOfBirth < '1900-01-01') e.dateOfBirth = 'Enter a real date of birth';
+    else if (form.dateOfBirth > dobMax) e.dateOfBirth = 'The driver must be at least 18';
+    if (!ID_PROOFS[form.idProofType]) e.idProofType = 'Choose the ID you will bring';
+    if (!form.idProofNumber.trim()) e.idProofNumber = 'Enter the ID number';
+    else if (ID_PROOFS[form.idProofType] && !isIdNumber(form.idProofType, form.idProofNumber)) {
+      e.idProofNumber = `Enter the ${form.idProofType} number, ${ID_PROOFS[form.idProofType].example}`;
     }
-    if (form.emergencyPhone.trim() && !isIndianMobile(form.emergencyPhone)) e.emergencyPhone = 'Enter a 10-digit Indian mobile number';
+    if (form.address.trim().length < 10) e.address = 'Enter the full address (at least 10 characters)';
+    if (form.emergencyContact.trim().length < 2) e.emergencyContact = 'Enter the name of someone we can call in an emergency';
+    if (!form.emergencyPhone.trim()) e.emergencyPhone = "Enter the emergency contact's mobile number";
+    else if (!isIndianMobile(form.emergencyPhone)) e.emergencyPhone = 'Enter a 10-digit Indian mobile number';
+    else if (isIndianMobile(form.customerPhone) && mobileDigits(form.emergencyPhone) === mobileDigits(form.customerPhone)) {
+      e.emergencyPhone = "Use someone else's number, not the driver's";
+    }
+    if (form.customerEmail.trim() && !isEmail(form.customerEmail)) e.customerEmail = 'Enter a valid email, like you@example.com';
     return check(e, [...REQUIRED_DRIVER_FIELDS, ...OPTIONAL_DRIVER_FIELDS]);
   };
 
@@ -646,6 +656,8 @@ export default function BookingPage() {
                   ['Driver', form.customerName],
                   ['Licence', form.licenseNumber],
                   ['Phone', form.customerPhone],
+                  ['ID proof', form.idProofType && `${form.idProofType} ${form.idProofNumber}`],
+                  ['Emergency contact', form.emergencyContact && `${form.emergencyContact}, ${form.emergencyPhone}`],
                   ['Confirmation to', user?.email],
                 ].filter(([, v]) => v).map(([k, v]) => (
                   <div key={k} className="flex justify-between gap-6 px-5 py-3.5">
