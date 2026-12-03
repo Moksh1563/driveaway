@@ -16,7 +16,7 @@ import ProfileTab from '../components/dashboard/ProfileTab';
 import GlideList from '../components/dashboard/GlideList';
 import { ERROR_IN } from '../components/account/formFeedback';
 import { sizedImage, handleImageError } from '../utils/image';
-import { formatDay } from '../utils/dates';
+import { formatDay, istDay, todayIST } from '../utils/dates';
 import { PAYMENT_TONE, canCancel, canPayOnline, paymentStatus } from '../utils/payment';
 import { paintFor, paintStyle, rupees } from '../theme/paints';
 import { EASE, SPRING, listItem } from '../theme/motion';
@@ -148,9 +148,12 @@ export default function UserDashboardPage() {
   };
 
   const filteredBookings = bookingFilter === 'All' ? bookings : bookings.filter(b => b.status === bookingFilter);
+  // On the road: a confirmed trip whose dates (IST calendar days) include today, not one months away
+  const today = todayIST();
+  const onTheRoad = (b) => b.status === 'Confirmed' && istDay(b.pickupDate) <= today && today <= istDay(b.returnDate);
   const stats = {
     total: bookings.length,
-    active: bookings.filter(b => b.status === 'Confirmed').length,
+    active: bookings.filter(onTheRoad).length,
     completed: bookings.filter(b => b.status === 'Completed').length
   };
 
