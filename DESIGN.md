@@ -24,9 +24,12 @@ colors:
   paint-06-arancio: "#E8590C"
   paint-07-graphite: "#4A4E57"
   paint-08-lilac: "#7B61C9"
-  status-ok: "#1E8E4E"
-  status-warn: "#B7791F"
-  status-danger: "#C81E1E"
+  status-ok: "#156A39"
+  status-warn: "#845610"
+  status-danger: "#B42020"
+  clearcoat-status-ok: "#3BB06D"
+  clearcoat-status-warn: "#D9963A"
+  clearcoat-status-danger: "#F47474"
 typography:
   display:
     fontFamily: "Archivo, system-ui, sans-serif"
@@ -132,7 +135,9 @@ components:
 
 <!-- impeccable:design-map -->
 Name: Driveaway
-Colors: primary: paint-01-french-racing-blue #1F3C88; neutral: primer-ground #ECEAE6; status: status-ok #1E8E4E; primary: paint-02-rosso-corsa #D0021B; primary: paint-03-racing-green #0F4D2E (+20 more in the sidecar)
+Colors: primary: paint-01-french-racing-blue #1F3C88; neutral: primer-ground #ECEAE6; status: status-ok #156A39; primary: paint-02-rosso-corsa #D0021B; primary: paint-03-racing-green #0F4D2E (+23 more in the sidecar)
+Copy: visitors read a paint as a "house colour"; "paint" stays the word in code and docs.
+Motion: ease-out cubic-bezier(0.32, 0.72, 0, 1) to appear, ease-in (0.55, 0, 1, 0.45) to leave on a shorter clock, ease-in-out (0.77, 0, 0.175, 1) to move. Repaint: old headline out 220ms, paint wipe 620ms, new headline in from 300ms. Theme toggle: circle wipe from the button, 560ms. Focus-in: 14px rise, 420ms, no blur. Reduced motion swaps everything instantly.
 Fonts: Archivo (display, headline, title, body, label)
 Spacing: gutter-sm 16px, gutter-md 24px, gutter-lg 32px, card 20px, panel 28px, section 80px, section-lg 96px
 Radius: badge 6px, tag 8px, field 12px, chip 18px, modal 22px, frame 28px, pill 9999px
@@ -161,4 +166,7 @@ Do:
 Map: src/components/home/PaintPicker.jsx
 Map: src/hooks/useViewTransitionNavigate.js
 Map: src/hooks/useScrollDrift.js
+Map: src/theme/motion.js
+Map: src/theme/paints.js
+Map: src/context/ThemeContext.jsx
 Full: .impeccable/design-full.md (read a section when you need its detail)

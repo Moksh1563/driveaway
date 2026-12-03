@@ -24,9 +24,12 @@ colors:
   paint-06-arancio: "#E8590C"
   paint-07-graphite: "#4A4E57"
   paint-08-lilac: "#7B61C9"
-  status-ok: "#1E8E4E"
-  status-warn: "#B7791F"
-  status-danger: "#C81E1E"
+  status-ok: "#156A39"
+  status-warn: "#845610"
+  status-danger: "#B42020"
+  clearcoat-status-ok: "#3BB06D"
+  clearcoat-status-warn: "#D9963A"
+  clearcoat-status-danger: "#F47474"
 typography:
   display:
     fontFamily: "Archivo, system-ui, sans-serif"
@@ -138,6 +141,8 @@ Driveaway is a factory swatch book that happens to rent cars. Every car category
 
 Density is moderate and editorial: wide uppercase display type, generous section rhythm (80–96px), one 1280px container. Chroma is spent in large, deliberate blocks (hero fields, paint chips, the closing hub band) rather than sprinkled as accents. The signature interaction is the repaint: choosing a paint chip widens it and wipes the new paint across the field from that chip.
 
+In visitor-facing copy a paint is called a **house colour** ("Every category wears its own house colour"), so it is never mistaken for the body colour of the car in the photo. "Paint" stays the word in code and in this document.
+
 The system rejects the exotic-rental default of a dark photo hero, a gold call-to-action and a grid of equal cards. The old amber accent is retired and does not come back.
 
 **Key Characteristics:**
@@ -154,9 +159,9 @@ A neutral, slightly warm paper-and-ink frame holding eight saturated automotive 
 
 ### Primary
 The primary colour is whichever paint is "on show". A region sets it once (as `--paint` and `--on-paint` RGB channels via the paint helper), and everything inside uses the paint and on-paint tokens. The eight factory paints, numbered as in a paint book:
-- **01 French Racing Blue** (#1F3C88): Hypercar.
-- **02 Rosso Corsa** (#D0021B): Supercar. The default paint on show, and the paint the root falls back to.
-- **03 Racing Green** (#0F4D2E): Luxury.
+- **01 French Racing Blue** (#1F3C88): Hypercar. The home hero opens on it.
+- **02 Rosso Corsa** (#D0021B): Supercar. The paint the root falls back to (`--paint` on `:root`).
+- **03 Racing Green** (#0F4D2E): Luxury. The contact page wears it on purpose, as the house colour of the chauffeur and wedding cars.
 - **04 Giallo** (#F2B705): SUV. Takes dark ink labels.
 - **05 Voltage Teal** (#0B7785): Electric. Deliberately deeper than a bright cyan so white labels clear 4.5:1.
 - **06 Arancio** (#E8590C): Sports. Takes dark ink labels.
@@ -174,7 +179,7 @@ Primer (light theme) / Clear coat (dark theme), swapped by the `dark` class on t
 - **Clear-coat scrim** (#0C0C0D at 70–85%): pills and modal backdrops laid over photos, in both themes.
 
 ### Status
-- **OK** (#1E8E4E), **Warn** (#B7791F), **Danger** (#C81E1E): booking and fleet status only, shown as a small dot plus label, and danger for destructive actions. Never used as decoration.
+- **OK** (#156A39 / #3BB06D), **Warn** (#845610 / #D9963A), **Danger** (#B42020 / #F47474): theme tokens (`--ok`, `--warn`, `--danger`), lighter on clear coat. Each clears 4.5:1 as text on ground, surface, raised, the 6% ink badge wash and its own 10% tint. Booking and fleet status only, shown as a small dot plus label, and danger for destructive actions. Never used as decoration.
 
 ### Named Rules
 **The Paint Owns Chroma Rule.** Chrome is neutral ink on primer or clear coat. The only saturated colour on a screen is a category paint (plus status dots). If a new element wants colour, it takes the paint of the category it belongs to, or it stays ink.
@@ -192,11 +197,11 @@ Primer (light theme) / Clear coat (dark theme), swapped by the `dark` class on t
 **Character:** One grotesque stretched three ways. Expanded black capitals read like a model badge on a tailgate; condensed tracked capitals read like a paint code on a door-jamb sticker. Numbers are tabular everywhere (`tnum`, plus `ss01`).
 
 ### Hierarchy
-- **Display** (900, 125% width, uppercase, line-height 0.9, -0.02em): hero headline, sized to fit its longest line in the container and capped at 5rem. Page heads use the same style at clamp(2.8rem, 6.5vw, 6rem).
+- **Display** (900, 125% width, uppercase, line-height 0.9, -0.02em): hero headline, sized to fit its longest line in the container, between a 2.25rem floor and a 5rem cap, wrapping between words. Its box is reserved at the tallest size any category reaches, so a repaint never moves what sits below it. Page heads use the same style at clamp(2.8rem, 6.5vw, 6rem).
 - **Headline** (900, 125% width, uppercase, 2.25rem mobile / 3rem desktop, line-height 0.9): section headings.
 - **Title** (900, 125% width, uppercase, 17px to 1.5rem, line-height 1.05): car names, step titles, modal titles, prices.
 - **Body** (400, 100% width, 1rem, ~1.5; lead copy 1.125rem leading-snug): running text, kept under ~28rem (max-w-md) beside display type. Headings balance, paragraphs wrap pretty.
-- **Label** (700, 62% width, uppercase, 0.12em tracking, 11–13px): paint codes, field labels, spec labels, status badges, metadata lines under headings.
+- **Label** (700, 62% width, uppercase, 0.12em tracking, 11–13px; `.code-label`): paint codes, spec labels, status badges, metadata lines under headings. Field labels (`.field-label`) are 12px muted.
 
 ### Named Rules
 **The Width Axis Rule.** Voice changes by width, not by family. Display and titles are 125% black uppercase; codes and labels are 62% bold tracked uppercase; reading text is 100%. No second typeface.
@@ -205,7 +210,7 @@ Primer (light theme) / Clear coat (dark theme), swapped by the `dark` class on t
 
 ## Layout
 
-One centred container (max 1280px) with gutters of 16px, 24px at 640px and 32px at 1024px. Sections breathe at 80px vertical padding, 96px from 640px. Content grids are 12-column on large screens, typically 5/7 splits (copy and order slip left, car frame right); card grids go 1 → 2 (640px) → 3 (1280px) columns with 24px gaps. Section heads sit on a hairline rule with the heading left and a line button right, wrapping on narrow screens. The header is fixed at 72px; the first section offsets by that height. On mobile the hero photo moves above the order slip, and the swatch fan becomes a horizontally scrolling strip that bleeds to the screen edge. Admin uses a sticky sidebar (256px, collapsing to 72px) beside the same container.
+One centred container (max 1280px) with gutters of 16px, 24px at 640px and 32px at 1024px. Sections breathe at 80px vertical padding, 96px from 640px. Content grids are 12-column on large screens, typically 5/7 splits (copy and order slip left, car frame right); card grids go 1 → 2 (640px) → 3 (1280px) columns with 24px gaps. Section heads sit on a hairline rule with the heading left and a line button right, wrapping on narrow screens. The header is fixed at 72px; the first section offsets by that height. On mobile the paint picker moves up to sit directly under the headline, standing on an on-paint hairline rule, so it is in the first screen; it becomes a horizontally scrolling strip that bleeds to the screen edge. From 1024px it returns to the hero's bottom edge. On the car page, the phone's sticky Book bar slides away (and goes inert) while the booking card itself is on screen. Admin uses a sticky sidebar (256px, collapsing to 72px) beside the same container.
 
 ## Elevation & Depth
 
@@ -233,7 +238,7 @@ Confident ink pills; colour is earned, not default.
 - **Line:** transparent with a line border; hover darkens the border to ink. Secondary actions and section-head links.
 - **Ghost:** transparent; hover lays a 5% ink wash.
 - **Danger:** status-danger background, white text.
-- **All:** 200ms ease-out on colour and shadow, press scales to 0.98 (small icon-only buttons 0.96), disabled at 50% opacity. Focus is a 2px ink outline offset 3px (on-paint inside painted regions).
+- **All:** 150ms ease-out on colour, shadow and transform, press scales to 0.98 (small icon-only buttons 0.96), disabled at 50% opacity. Focus is a 2px ink outline offset 3px (on-paint inside painted regions).
 
 ### Chips
 - **Paint tag:** a small lacquer tag (8px corners, label type) reading "02 · Supercar" pinned top-left on car photos.
@@ -245,24 +250,24 @@ Confident ink pills; colour is earned, not default.
 - **Background:** raised, with a 1px line border.
 - **Shadow Strategy:** Flat at Rest; Lift on hover/focus.
 - **Internal Padding:** 20px on car cards, 24–28px on panels.
-- **Car card:** a 16:10 photo (eases to 1.04× scale on hover over 700ms), paint tag top-left, name in title type with full width, company as a label, price in wide black with "/day" muted, specs as a muted inline list. The footer row ("View and book") fills with the car's paint from the left on hover (500ms) and its text turns on-paint.
+- **Car card:** a 16:10 photo (eases to 1.04× scale on hover over 700ms) with a 3px lacquer seam of the car's paint along its bottom edge (thickening to 5px on hover, unlit when the car is unavailable), so a grid never reads as identical tiles in either theme; paint tag top-left, name in title type with full width, company as a label, price in wide black with "/day" muted, specs as a muted inline list. The footer row ("View and book") fills with the car's paint from the left on hover (500ms) and its text turns on-paint.
 
 ### Inputs / Fields
-- **Style:** raised background, 1px line border, 12px corners, 12px × 16px padding, 14px text, placeholder in 70% muted. Labels above in label type at 12px, muted.
+- **Style:** raised background, 1px line border, 12px corners, 12px × 16px padding, 14px text, placeholder in full-strength muted (70% fell to 3.7:1). Labels above in label type at 12px, muted.
 - **Focus:** border turns ink, no glow ring; the text caret is the current paint.
 - **Disabled:** 50% opacity.
 
 ### Navigation
-Fixed 72px ground-coloured header; transparent bottom border at the top of the page, gaining a line border and Soft shadow once scrolled. Links are 14px semibold muted, turning ink on hover; the active link is ink with a 3px paint underline bar. Right side: an "Offers" line pill, the theme toggle, and either Log in (ghost) / Sign up (ink) or an account pill with a lacquer avatar opening a surface menu. On mobile the links expand below the bar as wide black uppercase words at 1.5rem.
+Fixed 72px ground-coloured header; transparent bottom border at the top of the page, gaining a line border and Soft shadow once scrolled. Links are 14px semibold muted, turning ink on hover; the active link is ink with a 3px paint underline bar. Right side: an "Offers" line pill, the theme toggle, and either Log in (ghost) / Sign up (ink) or an account pill with a lacquer avatar opening a surface menu. On mobile the links expand below the bar as wide black uppercase words at 1.5rem (inactive at 60% ink, never so faint they read as disabled), with Log out set apart below a hairline. The theme toggle spreads the new theme as a circle from the button. Signed-in visitors see "My garage" (or "Admin panel") where the footer and /login would otherwise offer Log in.
 
 ### Lacquer and Unlit (signature)
 **Lacquer** is how paint is applied: the current paint as a solid field with an overlay of a 118° white highlight sweep (14% → 4% → clear by 46%) and a 12% darkening along the bottom 30%. It is used for hero fields, swatch chips, paint tags, avatars, painted section bands and the card footer fill. **Unlit** is the same material switched off: saturation 15%, brightness 92%, no highlight. Any car that is not available renders unlit, with its status on a scrim pill.
 
 ### Paint picker and repaint (signature)
-The hero ends in a row of lacquer chips, one per category, standing on the bottom edge and rounded on top only (`src/components/home/PaintPicker.jsx`, styles under "Paint picker" in index.css). All eight fit in one row on desktop; on phones the row scrolls sideways, bleeding to the screen edge, and keeps the chosen chip centred. The chosen chip widens (flex-grow, 600ms ease-out, so its text never stretches) to show "Paint 02", the category in title type, the paint name with its car count, and the "from" price; it carries a 2px on-paint inner edge and an on-paint dot, so it reads as chosen even on a field of its own paint. The other chips slim to a strip with the paint number and, from 768px, the category set vertically. Inactive chips lift slightly on hover. It is a radio group: arrow keys, Home and End move the choice. Choosing a chip wipes the new paint across the field as a circle growing from that chip (620ms, cubic-bezier(0.65, 0, 0.35, 1)); the headline lines rise from a mask, and the new car photo comes into focus from a soft blur as the paint lands. With reduced motion the paint, chip and photo swap instantly. The dashboard's garage repeats the chip form: one top-rounded paint chip per booked car.
+The hero ends in a row of lacquer chips, one per category, standing on the bottom edge and rounded on top only (`src/components/home/PaintPicker.jsx`, styles under "Paint picker" in index.css). All eight fit in one row on desktop; on phones the row scrolls sideways, bleeding to the screen edge, and keeps the chosen chip centred. The chosen chip widens (flex-grow, 600ms ease-out, so its text never stretches) to show "Paint 02", the category in title type, the paint name with its car count, and the "from" price; it carries a 2px on-paint inner edge and an on-paint dot, so it reads as chosen even on a field of its own paint. The other chips slim to a strip with the paint number and, from 768px, the category set vertically. Inactive chips lift slightly on hover. It is a radio group: arrow keys, Home and End move the choice. Choosing a chip runs the repaint in order: the old headline lines lift out of their masks (220ms, ease-in, 50ms apart) while the new paint wipes across the field as a circle growing from that chip (620ms, cubic-bezier(0.65, 0, 0.35, 1)); the new headline lines rise from their masks as the sweep lands (`--line-delay: 300ms`, 500ms each, 80ms apart); the new car photo comes into focus from a soft blur, and the car-name pill on it changes with the photo (`.pill-swap`, 260ms), never before it. On phones a tap repaints in place; the page only scrolls back if the hero is mostly out of view. With reduced motion the paint, chip, headline and photo swap instantly. The dashboard's garage repeats the chip form: one top-rounded paint chip per booked car.
 
 ### Motion
-Natural deceleration, no bounce: appear with ease-out (`--ease-out`, cubic-bezier(0.32, 0.72, 0, 1)), leave with ease-in on a shorter clock, move with ease-in-out. Feedback 150ms, state changes 200–300ms, overlays and layout 300–500ms, the repaint 600ms. Things coming into focus (section heads, hero photos, confirmations) fade up out of a soft blur; lists arrive as a short capped stagger. A car's photo glides from its card into the car page (View Transitions, `src/hooks/useViewTransitionNavigate.js`). Large hero imagery eases back as it scrolls away and the closing headline grows into place as it arrives (`src/hooks/useScrollDrift.js`); there is no scroll hijacking. Real numbers (prices, counts) count to their value with `CountUp`. Task screens (booking, dashboard, admin) keep motion to feedback, state and continuity. Reduced motion holds every scroll-linked and spatial effect still and swaps states instantly.
+Natural deceleration, no bounce: appear with ease-out (`--ease-out`, cubic-bezier(0.32, 0.72, 0, 1)), leave with ease-in (cubic-bezier(0.55, 0, 1, 0.45)) on a 20–30% shorter clock, move with ease-in-out (cubic-bezier(0.77, 0, 0.175, 1)). The curves live in `src/index.css` and are mirrored as `EASE` with named presets (modal, scrim, menu, sheet, panel, viewSwap, listItem, LAYOUT, SPRING, SPRING_SOFT) in `src/theme/motion.js`; Framer runs under LazyMotion with `MotionConfig reducedMotion="user"`. Feedback 150ms, state changes 200–300ms, overlays and layout 300–500ms, the repaint 620ms. Things coming into focus (section heads, confirmations: `.focus-in`, `focusIn()`) rise 14px over 420ms from a barely visible first frame, with no blur; blur is kept for the hero photo landing during a repaint. Lists arrive as a short capped stagger. Toasts use the house ease-out, not the library's overshoot. The theme toggle spreads the new theme as a circle from the button (View Transitions, 560ms); a quick double click lands back where it started. Loading skeletons clear in 100ms so they never fade over arriving content. A car's photo glides from its card into the car page (View Transitions, `src/hooks/useViewTransitionNavigate.js`). Large hero imagery eases back as it scrolls away and the closing headline grows into place as it arrives (`src/hooks/useScrollDrift.js`); there is no scroll hijacking. Real numbers (prices, counts) count to their value with `CountUp`. Task screens (booking, dashboard, admin) keep motion to feedback, state and continuity. Reduced motion holds every scroll-linked and spatial effect still and swaps states instantly.
 
 ## Do's and Don'ts
 

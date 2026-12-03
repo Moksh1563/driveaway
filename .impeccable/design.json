@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-18T16:39:25.882Z",
+  "generatedAt": "2026-12-03T11:55:56.620Z",
   "title": "Design System: Driveaway",
   "extensions": {
     "colorMeta": {
@@ -245,7 +245,7 @@
       "paint-01-french-racing-blue": {
         "role": "primary",
         "displayName": "01 French Racing Blue",
-        "purpose": "Hypercar paint.",
+        "purpose": "Hypercar paint; the home hero opens on it.",
         "canonical": "rgb(31 60 136)",
         "oklch": "oklch(38.2% 0.132 264.9)",
         "tonalRamp": [
@@ -262,7 +262,7 @@
       "paint-02-rosso-corsa": {
         "role": "primary",
         "displayName": "02 Rosso Corsa",
-        "purpose": "Supercar paint; default paint on show.",
+        "purpose": "Supercar paint; the root fallback paint.",
         "canonical": "rgb(208 2 27)",
         "oklch": "oklch(54.0% 0.219 26.3)",
         "tonalRamp": [
@@ -279,7 +279,7 @@
       "paint-03-racing-green": {
         "role": "primary",
         "displayName": "03 Racing Green",
-        "purpose": "Luxury paint.",
+        "purpose": "Luxury paint; also worn by the contact page (chauffeur and wedding cars).",
         "canonical": "rgb(15 77 46)",
         "oklch": "oklch(37.3% 0.081 156.3)",
         "tonalRamp": [
@@ -313,7 +313,7 @@
       "paint-05-voltage-teal": {
         "role": "primary",
         "displayName": "05 Voltage Teal",
-        "purpose": "Electric paint; darkened from the contract #0E9AAA so white labels clear 4.5:1.",
+        "purpose": "Electric paint; deliberately deeper than a bright cyan so white labels clear 4.5:1.",
         "canonical": "rgb(11 119 133)",
         "oklch": "oklch(52.2% 0.088 209.4)",
         "tonalRamp": [
@@ -381,59 +381,110 @@
       "status-ok": {
         "role": "status",
         "displayName": "Status OK",
-        "purpose": "Available / completed.",
-        "canonical": "rgb(30 142 78)",
-        "oklch": "oklch(57.1% 0.137 152.6)",
+        "purpose": "Available / completed (light theme; 4.82:1 at worst).",
+        "canonical": "rgb(21 106 57)",
+        "oklch": "oklch(46.3% 0.111 152.6)",
         "tonalRamp": [
-          "#030E06",
-          "#00320C",
-          "#00581B",
-          "#007B3D",
-          "#37A05F",
-          "#61C783",
-          "#ABE0B9",
-          "#E2F4E6"
+          "#001004",
+          "#013015",
+          "#015429",
+          "#277846",
+          "#4F9C68",
+          "#74C28C",
+          "#9BEAB1",
+          "#D3FFDE"
         ]
       },
       "status-warn": {
         "role": "status",
         "displayName": "Status Warn",
-        "purpose": "Pending / maintenance.",
-        "canonical": "rgb(183 121 31)",
-        "oklch": "oklch(62.6% 0.125 70.4)",
+        "purpose": "Pending / maintenance (light theme; 4.60:1 at worst).",
+        "canonical": "rgb(132 86 16)",
+        "oklch": "oklch(49.3% 0.100 71.1)",
         "tonalRamp": [
-          "#120902",
-          "#3F1C00",
-          "#6D3400",
-          "#925600",
-          "#B87A21",
-          "#E09F4D",
-          "#EFCA9F",
-          "#FAECDD"
+          "#140800",
+          "#382100",
+          "#603C01",
+          "#895B18",
+          "#AF7E40",
+          "#D6A365",
+          "#FECA8A",
+          "#FFEFDD"
         ]
       },
       "status-danger": {
         "role": "status",
         "displayName": "Status Danger",
-        "purpose": "Cancelled and destructive actions.",
-        "canonical": "rgb(200 30 30)",
-        "oklch": "oklch(53.5% 0.203 27.6)",
+        "purpose": "Cancelled and destructive actions (light theme; 4.71:1 at worst).",
+        "canonical": "rgb(180 32 32)",
+        "oklch": "oklch(49.9% 0.183 27.1)",
         "tonalRamp": [
-          "#190403",
-          "#580000",
-          "#940000",
-          "#BF0E14",
-          "#EA463D",
-          "#FF7062",
-          "#FFB4A8",
-          "#FFE5E0"
+          "#1F0001",
+          "#4F0104",
+          "#86000A",
+          "#B82524",
+          "#E25148",
+          "#FE8579",
+          "#FFC4BC",
+          "#FFEDEB"
+        ]
+      },
+      "clearcoat-status-ok": {
+        "role": "status",
+        "displayName": "Clear-coat Status OK",
+        "purpose": "Status OK on the dark theme (5.05:1 at worst).",
+        "canonical": "rgb(59 176 109)",
+        "oklch": "oklch(67.5% 0.144 154.3)",
+        "tonalRamp": [
+          "#001005",
+          "#003016",
+          "#03532C",
+          "#067A43",
+          "#28A260",
+          "#57C884",
+          "#80F0A9",
+          "#D2FFDF"
+        ]
+      },
+      "clearcoat-status-warn": {
+        "role": "status",
+        "displayName": "Clear-coat Status Warn",
+        "purpose": "Status Warn on the dark theme (5.56:1 at worst).",
+        "canonical": "rgb(217 150 58)",
+        "oklch": "oklch(72.3% 0.132 71.1)",
+        "tonalRamp": [
+          "#130800",
+          "#382100",
+          "#613C00",
+          "#8C5A05",
+          "#BA790E",
+          "#E29E44",
+          "#FFC988",
+          "#FEEFDE"
+        ]
+      },
+      "clearcoat-status-danger": {
+        "role": "status",
+        "displayName": "Clear-coat Status Danger",
+        "purpose": "Status Danger on the dark theme (5.04:1 at worst).",
+        "canonical": "rgb(244 116 116)",
+        "oklch": "oklch(71.0% 0.158 21.9)",
+        "tonalRamp": [
+          "#1F0002",
+          "#4F010C",
+          "#85021B",
+          "#AE343B",
+          "#D85B5D",
+          "#FF8483",
+          "#FEC3C0",
+          "#FEEDEC"
         ]
       }
     },
     "typographyMeta": {
       "display": {
         "displayName": "Display",
-        "purpose": "Hero headline (fit-to-line, max 5rem) and page heads (clamp(2.8rem, 6.5vw, 6rem)); 125% width, uppercase."
+        "purpose": "Hero headline (fit-to-line, 2.25rem floor, 5rem cap, box reserved at the tallest category) and page heads (clamp(2.8rem, 6.5vw, 6rem)); 125% width, uppercase."
       },
       "headline": {
         "displayName": "Headline",
@@ -449,7 +500,7 @@
       },
       "label": {
         "displayName": "Code label",
-        "purpose": "Paint codes, field and spec labels, badges; 11-13px, never below 11px."
+        "purpose": "Paint codes, spec labels, badges (.code-label, 11-13px, never below 11px); field labels (.field-label) at 12px muted."
       }
     },
     "shadows": [
@@ -477,22 +528,77 @@
     "motion": [
       {
         "name": "ease-out",
-        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
-        "purpose": "House easing for wipes, chips, menus and modals."
+        "value": "cubic-bezier(0.32, 0.72, 0, 1)",
+        "purpose": "Appear: entrances, menus, modals, chips (--ease-out, EASE.out)."
+      },
+      {
+        "name": "ease-in",
+        "value": "cubic-bezier(0.55, 0, 1, 0.45)",
+        "purpose": "Leave, on a 20-30% shorter clock (--ease-in, EASE.in)."
+      },
+      {
+        "name": "ease-in-out",
+        "value": "cubic-bezier(0.77, 0, 0.175, 1)",
+        "purpose": "Move on screen (--ease-in-out, EASE.inOut)."
       },
       {
         "name": "paint-wipe",
-        "value": "650ms cubic-bezier(0.16, 1, 0.3, 1); clip-path circle 0% to 150% centred at the pressed chip x on the bottom edge",
-        "purpose": "Repaint of the hero field when a swatch is chosen (contract said ~500ms; the build ships 650ms)."
+        "value": "620ms cubic-bezier(0.65, 0, 0.35, 1); clip-path circle 0% to 150% from the chosen chip on the bottom edge",
+        "purpose": "Hero field repaint when a paint chip is chosen."
       },
       {
-        "name": "headline-swap",
-        "value": "350ms; in from y 18px, out to y -12px, fade",
-        "purpose": "Hero headline cross-fade on repaint."
+        "name": "headline-out",
+        "value": "220ms ease-in; lines translateY(-108%) out of their masks, 50ms apart",
+        "purpose": "Old hero headline leaving while the paint sweeps in."
+      },
+      {
+        "name": "headline-in",
+        "value": "500ms ease-out; lines rise from translateY(108%) in their masks, 80ms apart, after --line-delay (300ms on repaint, 80ms on load)",
+        "purpose": "New hero headline arriving as the sweep lands."
+      },
+      {
+        "name": "pill-swap",
+        "value": "260ms ease-out; fade and 6px rise",
+        "purpose": "Car-name pill on the hero photo, changing with the photo."
+      },
+      {
+        "name": "chip-grow",
+        "value": "600ms ease-out on flex-grow and min-width",
+        "purpose": "Chosen paint chip widening without stretching its text."
+      },
+      {
+        "name": "focus-in",
+        "value": "420ms ease-out; opacity 0.001 to 1, translateY 14px to 0, no blur",
+        "purpose": "Section heads and confirmations settling (.focus-in, focusIn())."
+      },
+      {
+        "name": "modal",
+        "value": "220ms in / 160ms out; scale 0.97, fade",
+        "purpose": "Modal panel and scrim."
+      },
+      {
+        "name": "menu",
+        "value": "160ms in / 120ms out; scale 0.95, y -4px",
+        "purpose": "Dropdowns from their trigger."
+      },
+      {
+        "name": "view-swap",
+        "value": "280ms in / 180ms out; x 24px in the direction of travel",
+        "purpose": "Booking steps and dashboard tabs."
+      },
+      {
+        "name": "route-morph",
+        "value": "View Transitions; old root 160ms ease-in fade, new root 280ms ease-out, shared groups 520ms ease-out",
+        "purpose": "Page changes and the car photo gliding from card to car page."
+      },
+      {
+        "name": "theme-wipe",
+        "value": "560ms cubic-bezier(0.65, 0, 0.35, 1); clip-path circle from the toggle button (View Transitions)",
+        "purpose": "Light/dark toggle; instant under reduced motion or without View Transitions."
       },
       {
         "name": "button",
-        "value": "200ms ease-out; active scale 0.98",
+        "value": "150ms ease-out; active scale 0.98",
         "purpose": "Button colour, shadow and press."
       },
       {
@@ -506,24 +612,19 @@
         "purpose": "Card footer row filling with paint."
       },
       {
+        "name": "card-seam",
+        "value": "300ms ease-out; 3px lacquer seam scaleY 1 to 1.67 on hover",
+        "purpose": "Paint seam along the bottom of a car photo."
+      },
+      {
         "name": "photo-zoom",
         "value": "700ms ease-out; scale 1.04",
         "purpose": "Card photo on hover."
       },
       {
-        "name": "modal",
-        "value": "280ms cubic-bezier(0.16, 1, 0.3, 1); y 24px to 0, fade",
-        "purpose": "Modal entrance."
-      },
-      {
-        "name": "theme-switch",
-        "value": "220ms ease on background, border, colour and fill",
-        "purpose": "Light/dark toggle."
-      },
-      {
         "name": "reduced-motion",
-        "value": "all durations 0.01ms",
-        "purpose": "prefers-reduced-motion: the paint swaps instantly."
+        "value": "all durations 0.01ms; MotionGlobalConfig.skipAnimations; MotionConfig reducedMotion=\"user\"; view transitions off",
+        "purpose": "prefers-reduced-motion: every state swaps instantly."
       }
     ],
     "breakpoints": [
@@ -552,7 +653,7 @@
       "refersTo": "button-ink",
       "description": "Default action: ink pill on primer or clear coat.",
       "html": "<button class=\"ds-btn-ink\">Find supercars <svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/></svg></button>",
-      "css": ".ds-btn-ink { font-family: Archivo, system-ui, sans-serif; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 9999px; font-weight: 600; font-size: 14px; padding: 12px 20px; border: 1px solid transparent; cursor: pointer; transition: background-color 200ms ease-out, color 200ms ease-out, box-shadow 200ms ease-out, transform 200ms ease-out; background: rgb(var(--ink, 17 17 19)); color: rgb(var(--ground, 236 234 230)); } .ds-btn-ink:hover { background: rgb(var(--ink, 17 17 19) / 0.85); } .ds-btn-ink:focus-visible { outline: 2px solid rgb(var(--ink, 17 17 19)); outline-offset: 3px; } .ds-btn-ink:active { transform: scale(0.98); }"
+      "css": ".ds-btn-ink { font-family: Archivo, system-ui, sans-serif; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 9999px; font-weight: 600; font-size: 14px; padding: 12px 20px; border: 1px solid transparent; cursor: pointer; transition: background-color 150ms cubic-bezier(0.32, 0.72, 0, 1), color 150ms cubic-bezier(0.32, 0.72, 0, 1), box-shadow 150ms cubic-bezier(0.32, 0.72, 0, 1), transform 150ms cubic-bezier(0.32, 0.72, 0, 1); background: rgb(var(--ink, 17 17 19)); color: rgb(var(--ground, 236 234 230)); } .ds-btn-ink:hover { background: rgb(var(--ink, 17 17 19) / 0.85); } .ds-btn-ink:focus-visible { outline: 2px solid rgb(var(--ink, 17 17 19)); outline-offset: 3px; } .ds-btn-ink:active { transform: scale(0.98); }"
     },
     {
       "name": "Paint Button",
@@ -560,7 +661,7 @@
       "refersTo": "button-paint",
       "description": "The single booking-commit action, in the paint on show.",
       "html": "<button class=\"ds-btn-paint\">Book this car</button>",
-      "css": ".ds-btn-paint { font-family: Archivo, system-ui, sans-serif; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 9999px; font-weight: 600; font-size: 14px; padding: 12px 20px; border: 1px solid transparent; cursor: pointer; transition: background-color 200ms ease-out, color 200ms ease-out, box-shadow 200ms ease-out, transform 200ms ease-out; font-size: 16px; padding: 16px 32px; background: rgb(var(--paint, 208 2 27)); color: rgb(var(--on-paint, 255 255 255)); } .ds-btn-paint:hover { filter: brightness(1.1); box-shadow: 0 8px 24px -12px rgb(0 0 0 / 0.25); } .ds-btn-paint:focus-visible { outline: 2px solid rgb(var(--ink, 17 17 19)); outline-offset: 3px; } .ds-btn-paint:active { transform: scale(0.98); }"
+      "css": ".ds-btn-paint { font-family: Archivo, system-ui, sans-serif; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 9999px; font-weight: 600; font-size: 14px; padding: 12px 20px; border: 1px solid transparent; cursor: pointer; transition: background-color 150ms cubic-bezier(0.32, 0.72, 0, 1), color 150ms cubic-bezier(0.32, 0.72, 0, 1), box-shadow 150ms cubic-bezier(0.32, 0.72, 0, 1), transform 150ms cubic-bezier(0.32, 0.72, 0, 1); font-size: 16px; padding: 16px 32px; background: rgb(var(--paint, 208 2 27)); color: rgb(var(--on-paint, 255 255 255)); } .ds-btn-paint:hover { filter: brightness(1.1); box-shadow: 0 8px 24px -12px rgb(0 0 0 / 0.25); } .ds-btn-paint:focus-visible { outline: 2px solid rgb(var(--ink, 17 17 19)); outline-offset: 3px; } .ds-btn-paint:active { transform: scale(0.98); }"
     },
     {
       "name": "Line Button",
@@ -568,7 +669,7 @@
       "refersTo": "button-line",
       "description": "Secondary actions and section-head links.",
       "html": "<button class=\"ds-btn-line\">All supercars <svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/></svg></button>",
-      "css": ".ds-btn-line { font-family: Archivo, system-ui, sans-serif; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 9999px; font-weight: 600; font-size: 14px; padding: 12px 20px; border: 1px solid transparent; cursor: pointer; transition: background-color 200ms ease-out, color 200ms ease-out, box-shadow 200ms ease-out, transform 200ms ease-out; background: transparent; color: rgb(var(--ink, 17 17 19)); border-color: rgb(var(--line, 214 210 203)); } .ds-btn-line:hover { border-color: rgb(var(--ink, 17 17 19)); } .ds-btn-line:focus-visible { outline: 2px solid rgb(var(--ink, 17 17 19)); outline-offset: 3px; } .ds-btn-line:active { transform: scale(0.98); }"
+      "css": ".ds-btn-line { font-family: Archivo, system-ui, sans-serif; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 9999px; font-weight: 600; font-size: 14px; padding: 12px 20px; border: 1px solid transparent; cursor: pointer; transition: background-color 150ms cubic-bezier(0.32, 0.72, 0, 1), color 150ms cubic-bezier(0.32, 0.72, 0, 1), box-shadow 150ms cubic-bezier(0.32, 0.72, 0, 1), transform 150ms cubic-bezier(0.32, 0.72, 0, 1); background: transparent; color: rgb(var(--ink, 17 17 19)); border-color: rgb(var(--line, 214 210 203)); } .ds-btn-line:hover { border-color: rgb(var(--ink, 17 17 19)); } .ds-btn-line:focus-visible { outline: 2px solid rgb(var(--ink, 17 17 19)); outline-offset: 3px; } .ds-btn-line:active { transform: scale(0.98); }"
     },
     {
       "name": "Ghost Button",
@@ -576,7 +677,7 @@
       "refersTo": "button-ghost",
       "description": "Tertiary actions such as Log in.",
       "html": "<button class=\"ds-btn-ghost\">Log in</button>",
-      "css": ".ds-btn-ghost { font-family: Archivo, system-ui, sans-serif; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 9999px; font-weight: 600; font-size: 14px; padding: 12px 20px; border: 1px solid transparent; cursor: pointer; transition: background-color 200ms ease-out, color 200ms ease-out, box-shadow 200ms ease-out, transform 200ms ease-out; background: transparent; color: rgb(var(--ink, 17 17 19)); } .ds-btn-ghost:hover { background: rgb(var(--ink, 17 17 19) / 0.05); } .ds-btn-ghost:focus-visible { outline: 2px solid rgb(var(--ink, 17 17 19)); outline-offset: 3px; } .ds-btn-ghost:active { transform: scale(0.98); }"
+      "css": ".ds-btn-ghost { font-family: Archivo, system-ui, sans-serif; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 9999px; font-weight: 600; font-size: 14px; padding: 12px 20px; border: 1px solid transparent; cursor: pointer; transition: background-color 150ms cubic-bezier(0.32, 0.72, 0, 1), color 150ms cubic-bezier(0.32, 0.72, 0, 1), box-shadow 150ms cubic-bezier(0.32, 0.72, 0, 1), transform 150ms cubic-bezier(0.32, 0.72, 0, 1); background: transparent; color: rgb(var(--ink, 17 17 19)); } .ds-btn-ghost:hover { background: rgb(var(--ink, 17 17 19) / 0.05); } .ds-btn-ghost:focus-visible { outline: 2px solid rgb(var(--ink, 17 17 19)); outline-offset: 3px; } .ds-btn-ghost:active { transform: scale(0.98); }"
     },
     {
       "name": "Field",
@@ -584,7 +685,7 @@
       "refersTo": "field",
       "description": "Text, date and select input with a condensed label above.",
       "html": "<label class=\"ds-field-wrap\"><span class=\"ds-field-label\">Pickup hub</span><input class=\"ds-field\" placeholder=\"SG Highway\" /></label>",
-      "css": ".ds-field-wrap { display: block; font-family: Archivo, system-ui, sans-serif; } .ds-field-label { display: block; margin-bottom: 6px; font-size: 12px; color: rgb(var(--muted, 94 91 87)); font-stretch: 62%; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; } .ds-field { font-family: Archivo, system-ui, sans-serif; width: 100%; border-radius: 12px; border: 1px solid rgb(var(--line, 214 210 203)); background: rgb(var(--raised, 255 255 255)); padding: 12px 16px; font-size: 14px; color: rgb(var(--ink, 17 17 19)); caret-color: rgb(var(--paint, 208 2 27)); outline: none; transition: border-color 150ms; } .ds-field::placeholder { color: rgb(var(--muted, 94 91 87) / 0.7); } .ds-field:focus, .ds-field:focus-visible { border-color: rgb(var(--ink, 17 17 19)); }"
+      "css": ".ds-field-wrap { display: block; font-family: Archivo, system-ui, sans-serif; } .ds-field-label { display: block; margin-bottom: 6px; font-size: 12px; color: rgb(var(--muted, 94 91 87)); font-stretch: 62%; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; } .ds-field { font-family: Archivo, system-ui, sans-serif; width: 100%; border-radius: 12px; border: 1px solid rgb(var(--line, 214 210 203)); background: rgb(var(--raised, 255 255 255)); padding: 12px 16px; font-size: 14px; color: rgb(var(--ink, 17 17 19)); caret-color: rgb(var(--paint, 208 2 27)); outline: none; transition: border-color 150ms; } .ds-field::placeholder { color: rgb(var(--muted, 94 91 87)); } .ds-field:focus, .ds-field:focus-visible { border-color: rgb(var(--ink, 17 17 19)); }"
     },
     {
       "name": "Navigation",
@@ -600,7 +701,7 @@
       "refersTo": "status-badge",
       "description": "Booking or fleet status as dot plus condensed label.",
       "html": "<span class=\"ds-status\"><i></i>Pending</span>",
-      "css": ".ds-status { font-family: Archivo, system-ui, sans-serif; display: inline-flex; align-items: center; gap: 6px; border-radius: 9999px; padding: 4px 10px; font-size: 11px; font-stretch: 62%; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; background: rgb(var(--ink, 17 17 19) / 0.06); color: #B7791F; } .ds-status i { width: 6px; height: 6px; border-radius: 9999px; background: #B7791F; }"
+      "css": ".ds-status { font-family: Archivo, system-ui, sans-serif; display: inline-flex; align-items: center; gap: 6px; border-radius: 9999px; padding: 4px 10px; font-size: 11px; font-stretch: 62%; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; background: rgb(var(--ink, 17 17 19) / 0.06); color: rgb(var(--warn, 132 86 16)); } .ds-status i { width: 6px; height: 6px; border-radius: 9999px; background: rgb(var(--warn, 132 86 16)); }"
     },
     {
       "name": "Paint Tag",
@@ -614,22 +715,22 @@
       "name": "Car Card",
       "kind": "card",
       "refersTo": "car-card",
-      "description": "Fleet card: photo, paint tag, name, price; the footer row fills with paint on hover.",
-      "html": "<a class=\"ds-card\" href=\"#\"><div class=\"ds-card-photo\"><span class=\"ds-card-tag\">02 · Supercar</span></div><div class=\"ds-card-body\"><h3>Ferrari SF90</h3><div class=\"ds-card-row\"><span class=\"ds-card-co\">Ferrari</span><span class=\"ds-card-price\">₹1,85,000<small>/day</small></span></div><p class=\"ds-card-specs\">2 seats · Hybrid · Automatic</p><span class=\"ds-card-cta\"><span class=\"ds-card-fill\"></span><span class=\"ds-card-cta-t\">View and book <svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/></svg></span></span></div></a>",
-      "css": ".ds-card { font-family: Archivo, system-ui, sans-serif; display: flex; flex-direction: column; width: 300px; overflow: hidden; border-radius: 18px; border: 1px solid rgb(var(--line, 214 210 203)); background: rgb(var(--raised, 255 255 255)); color: rgb(var(--ink, 17 17 19)); text-decoration: none; transition: transform 300ms ease-out, box-shadow 300ms ease-out; } .ds-card:hover, .ds-card:focus-visible { transform: translateY(-4px); box-shadow: 0 24px 60px -24px rgb(0 0 0 / 0.45); } .ds-card:focus-visible { outline: 2px solid rgb(var(--ink, 17 17 19)); outline-offset: 3px; } .ds-card-photo { position: relative; aspect-ratio: 16/10; background: #4A4E57; } .ds-card-tag { position: absolute; left: 12px; top: 12px; border-radius: 8px; padding: 6px 10px; font-size: 11px; font-stretch: 62%; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; background: rgb(var(--paint, 208 2 27)); color: rgb(var(--on-paint, 255 255 255)); } .ds-card-body { padding: 20px; } .ds-card-body h3 { margin: 0; font-stretch: 125%; font-weight: 900; text-transform: uppercase; font-size: 17px; line-height: 1.05; letter-spacing: -0.025em; } .ds-card-row { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; } .ds-card-co { font-size: 11px; font-stretch: 62%; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; color: rgb(var(--muted, 94 91 87)); } .ds-card-price { font-stretch: 125%; font-weight: 900; font-size: 18px; } .ds-card-price small { margin-left: 4px; font-size: 12px; font-weight: 400; font-stretch: 100%; color: rgb(var(--muted, 94 91 87)); } .ds-card-specs { margin: 16px 0 20px; font-size: 13px; color: rgb(var(--muted, 94 91 87)); } .ds-card-cta { position: relative; display: block; overflow: hidden; border-radius: 12px; border: 1px solid rgb(var(--line, 214 210 203)); } .ds-card-fill { position: absolute; inset: 0; background: rgb(var(--paint, 208 2 27)); transform: scaleX(0); transform-origin: left; transition: transform 500ms ease-out; } .ds-card-cta-t { position: relative; display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; font-size: 14px; font-weight: 600; transition: color 300ms; } .ds-card:hover .ds-card-fill, .ds-card:focus-visible .ds-card-fill { transform: scaleX(1); } .ds-card:hover .ds-card-cta-t, .ds-card:focus-visible .ds-card-cta-t { color: rgb(var(--on-paint, 255 255 255)); }"
+      "description": "Fleet card: photo with a 3px paint seam, paint tag, name, price; the footer row fills with paint on hover.",
+      "html": "<a class=\"ds-card\" href=\"#\"><div class=\"ds-card-photo\"><span class=\"ds-card-tag\">02 · Supercar</span><span class=\"ds-card-seam\"></span></div><div class=\"ds-card-body\"><h3>Ferrari SF90</h3><div class=\"ds-card-row\"><span class=\"ds-card-co\">Ferrari</span><span class=\"ds-card-price\">₹1,85,000<small>/day</small></span></div><p class=\"ds-card-specs\">2 seats · Hybrid · Automatic</p><span class=\"ds-card-cta\"><span class=\"ds-card-fill\"></span><span class=\"ds-card-cta-t\">View and book <svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/></svg></span></span></div></a>",
+      "css": ".ds-card { font-family: Archivo, system-ui, sans-serif; display: flex; flex-direction: column; width: 300px; overflow: hidden; border-radius: 18px; border: 1px solid rgb(var(--line, 214 210 203)); background: rgb(var(--raised, 255 255 255)); color: rgb(var(--ink, 17 17 19)); text-decoration: none; transition: transform 300ms ease-out, box-shadow 300ms ease-out; } .ds-card:hover, .ds-card:focus-visible { transform: translateY(-4px); box-shadow: 0 24px 60px -24px rgb(0 0 0 / 0.45); } .ds-card:focus-visible { outline: 2px solid rgb(var(--ink, 17 17 19)); outline-offset: 3px; } .ds-card-photo { position: relative; aspect-ratio: 16/10; background: #4A4E57; } .ds-card-tag { position: absolute; left: 12px; top: 12px; border-radius: 8px; padding: 6px 10px; font-size: 11px; font-stretch: 62%; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; background: rgb(var(--paint, 208 2 27)); color: rgb(var(--on-paint, 255 255 255)); } .ds-card-body { padding: 20px; } .ds-card-body h3 { margin: 0; font-stretch: 125%; font-weight: 900; text-transform: uppercase; font-size: 17px; line-height: 1.05; letter-spacing: -0.025em; } .ds-card-row { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; } .ds-card-co { font-size: 11px; font-stretch: 62%; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; color: rgb(var(--muted, 94 91 87)); } .ds-card-price { font-stretch: 125%; font-weight: 900; font-size: 18px; } .ds-card-price small { margin-left: 4px; font-size: 12px; font-weight: 400; font-stretch: 100%; color: rgb(var(--muted, 94 91 87)); } .ds-card-specs { margin: 16px 0 20px; font-size: 13px; color: rgb(var(--muted, 94 91 87)); } .ds-card-cta { position: relative; display: block; overflow: hidden; border-radius: 12px; border: 1px solid rgb(var(--line, 214 210 203)); } .ds-card-fill { position: absolute; inset: 0; background: rgb(var(--paint, 208 2 27)); transform: scaleX(0); transform-origin: left; transition: transform 500ms ease-out; } .ds-card-cta-t { position: relative; display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; font-size: 14px; font-weight: 600; transition: color 300ms; } .ds-card:hover .ds-card-fill, .ds-card:focus-visible .ds-card-fill { transform: scaleX(1); } .ds-card:hover .ds-card-cta-t, .ds-card:focus-visible .ds-card-cta-t { color: rgb(var(--on-paint, 255 255 255)); } .ds-card-seam { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgb(var(--paint, 208 2 27)); transform-origin: bottom; transition: transform 300ms cubic-bezier(0.32, 0.72, 0, 1); } .ds-card:hover .ds-card-seam { transform: scaleY(1.67); }"
     },
     {
       "name": "Swatch Chip",
       "kind": "custom",
       "refersTo": null,
-      "description": "Signature lacquer chip from the hero swatch fan; choosing one repaints the field. The unlit variant marks unavailable cars.",
+      "description": "Signature lacquer chip from the hero paint picker, rounded on top and standing on the edge; the chosen chip widens and repaints the field. The unlit variant marks unavailable cars.",
       "html": "<div class=\"ds-fan\"><button class=\"ds-swatch is-active\" style=\"--paint: 208 2 27; --on-paint: 255 255 255\"><span class=\"ds-swatch-no\">Paint 02</span><span class=\"ds-swatch-name\">Supercar</span></button><button class=\"ds-swatch\" style=\"--paint: 31 60 136; --on-paint: 255 255 255\"><span class=\"ds-swatch-no\">Paint 01</span><span class=\"ds-swatch-name\">Hypercar</span></button><button class=\"ds-swatch is-unlit\" style=\"--paint: 242 183 5; --on-paint: 17 17 19\"><span class=\"ds-swatch-no\">Paint 04</span><span class=\"ds-swatch-name\">SUV</span></button></div>",
-      "css": ".ds-fan { display: flex; align-items: flex-end; } .ds-swatch { font-family: Archivo, system-ui, sans-serif; position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: space-between; width: 150px; height: 112px; padding: 14px 16px 24px 20px; text-align: left; border: 1px solid rgb(255 255 255 / 0.25); border-bottom: 0; border-radius: 18px 18px 0 0; background: rgb(var(--paint)); color: rgb(var(--on-paint)); box-shadow: 0 1px 0 rgb(255 255 255 / 0.18) inset, 0 18px 40px -18px rgb(0 0 0 / 0.55); cursor: pointer; transition: transform 500ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-swatch::after { content: ''; position: absolute; inset: 0; border-radius: inherit; z-index: -1; background: linear-gradient(118deg, rgb(255 255 255 / 0.14) 0%, rgb(255 255 255 / 0.04) 28%, transparent 46%), linear-gradient(to bottom, transparent 70%, rgb(0 0 0 / 0.12)); } .ds-swatch:hover, .ds-swatch.is-active { transform: translateY(-16px); } .ds-swatch.is-active::before { content: ''; position: absolute; right: 14px; top: 14px; width: 10px; height: 10px; border-radius: 9999px; background: rgb(var(--on-paint)); } .ds-swatch:focus-visible { outline: 2px solid rgb(var(--on-paint)); outline-offset: 3px; } .ds-swatch.is-unlit { filter: saturate(0.15) brightness(0.92); } .ds-swatch.is-unlit::after { background: none; } .ds-swatch-no { font-size: 11px; font-stretch: 62%; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; } .ds-swatch-name { font-stretch: 125%; font-weight: 900; text-transform: uppercase; font-size: 17px; line-height: 1; letter-spacing: -0.025em; }"
+      "css": ".ds-fan { display: flex; align-items: flex-end; } .ds-swatch { font-family: Archivo, system-ui, sans-serif; position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: space-between; width: 150px; height: 112px; padding: 14px 16px 24px 20px; text-align: left; border: 1px solid rgb(255 255 255 / 0.25); border-bottom: 0; border-radius: 18px 18px 0 0; background: rgb(var(--paint)); color: rgb(var(--on-paint)); box-shadow: 0 1px 0 rgb(255 255 255 / 0.18) inset, 0 18px 40px -18px rgb(0 0 0 / 0.55); cursor: pointer; transition: transform 500ms cubic-bezier(0.32, 0.72, 0, 1); } .ds-swatch::after { content: ''; position: absolute; inset: 0; border-radius: inherit; z-index: -1; background: linear-gradient(118deg, rgb(255 255 255 / 0.14) 0%, rgb(255 255 255 / 0.04) 28%, transparent 46%), linear-gradient(to bottom, transparent 70%, rgb(0 0 0 / 0.12)); } .ds-swatch:hover, .ds-swatch.is-active { transform: translateY(-16px); } .ds-swatch.is-active::before { content: ''; position: absolute; right: 14px; top: 14px; width: 10px; height: 10px; border-radius: 9999px; background: rgb(var(--on-paint)); } .ds-swatch:focus-visible { outline: 2px solid rgb(var(--on-paint)); outline-offset: 3px; } .ds-swatch.is-unlit { filter: saturate(0.15) brightness(0.92); } .ds-swatch.is-unlit::after { background: none; } .ds-swatch-no { font-size: 11px; font-stretch: 62%; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; } .ds-swatch-name { font-stretch: 125%; font-weight: 900; text-transform: uppercase; font-size: 17px; line-height: 1; letter-spacing: -0.025em; }"
     }
   ],
   "narrative": {
     "northStar": "The Paint Book",
-    "overview": "Driveaway is a factory swatch book that happens to rent cars. Every car category owns one paint, and any region of the page that is about a category wears that paint as a full lacquered field. Everything else, the chrome, the navigation, the forms, the tables, stays in neutral primer (light theme) or clear coat (dark theme) and plain ink, so the paint is the only colour you notice.\n\nDensity is moderate and editorial: wide uppercase display type, generous section rhythm (80–96px), one 1280px container. Chroma is spent in large, deliberate blocks (hero fields, swatch chips, the closing hub band) rather than sprinkled as accents. The signature interaction is the repaint: choosing a swatch wipes the new paint across the field from the chip that was pressed.\n\nThe system rejects the exotic-rental default of a dark photo hero, a gold call-to-action and a grid of equal cards. The old amber accent is retired and does not come back.",
+    "overview": "Driveaway is a factory swatch book that happens to rent cars. Every car category owns one paint, and any region of the page that is about a category wears that paint as a full lacquered field. Everything else, the chrome, the navigation, the forms, the tables, stays in neutral primer (light theme) or clear coat (dark theme) and plain ink, so the paint is the only colour you notice.\n\nDensity is moderate and editorial: wide uppercase display type, generous section rhythm (80–96px), one 1280px container. Chroma is spent in large, deliberate blocks (hero fields, swatch chips, the closing hub band) rather than sprinkled as accents. The signature interaction is the repaint: choosing a paint chip widens it and wipes the new paint across the field from that chip, while the old headline lifts out and the new one rises as the paint lands.\n\nIn visitor-facing copy a paint is called a house colour, so it is never mistaken for the body colour of the car in the photo.\n\nThe system rejects the exotic-rental default of a dark photo hero, a gold call-to-action and a grid of equal cards. The old amber accent is retired and does not come back.",
     "keyCharacteristics": [
       "Neutral primer/clear-coat chrome; all chroma comes from eight category paints.",
       "Paint applied as lacquer: a solid field with a soft clear-coat highlight sweep.",
