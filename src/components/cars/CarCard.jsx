@@ -35,7 +35,7 @@ function availability(car) {
 }
 
 // The footer label, drawn twice: in ink at rest, and again in the on-paint colour inside the paint
-const footerRow = 'flex items-center justify-between px-4 py-3 text-sm font-semibold';
+const footerRow = 'flex items-center justify-between px-5 py-3.5 text-sm font-semibold';
 
 export default function CarCard({ car, index = 0 }) {
   const { _id, name, company, type, dailyRate, fuelType, transmission, seats, averageRating, totalReviews, images } = car;
@@ -127,8 +127,9 @@ export default function CarCard({ car, index = 0 }) {
 
           {/* Footer row: the car's paint floods in from the left on hover. The label is drawn again in
               the on-paint colour inside the paint, so the text turns exactly at the paint's edge. */}
-          <div className="relative mt-auto pt-5">
-            <div className="relative overflow-hidden rounded-xl border border-line">
+          <div className="relative -mx-5 -mb-5 mt-auto pt-5">
+            {/* A full-bleed strip under a hairline, not a box inside the card */}
+            <div className="relative overflow-hidden border-t border-line">
               <span className={`relative ${footerRow}`}>
                 {action}
                 <ActionIcon className="w-4 h-4" />

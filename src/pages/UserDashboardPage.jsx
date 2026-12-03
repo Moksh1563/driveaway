@@ -239,7 +239,7 @@ export default function UserDashboardPage() {
                         style={paintStyle(b.car.type)}
                         className={`lacquer flex h-full w-full flex-col justify-between rounded-t-[16px] px-4 pt-3 pb-4 transition-transform duration-200 ease-out group-hover:-translate-y-1 group-focus-visible:-translate-y-1 group-active:translate-y-0 group-active:duration-100 ${live ? '' : 'unlit'}`}
                       >
-                        <span className="code-label text-[10px]">{b.status} · Paint {p.no}</span>
+                        <span className="code-label text-[11px]">{b.status} · Paint {p.no}</span>
                         <span className="font-wide font-black uppercase leading-tight tracking-tight text-[13px]">{b.car.name}</span>
                       </span>
                     </button>

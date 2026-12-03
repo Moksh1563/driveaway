@@ -116,7 +116,7 @@ export default function CarHeroPhoto({ carId, src, standIn, alt, unlit, statusNo
           return (
             <li key={s.label} className="absolute flex items-center" style={{ ...pos, flexDirection: side === 'right' ? 'row' : 'row-reverse', '--i': i }}>
               <span className="pin-tag rounded-lg border border-line bg-ground px-3 py-2 shadow-soft" style={later(250)}>
-                <span className="block code-label text-[10px] text-muted">{s.label}</span>
+                <span className="block code-label text-[11px] text-muted">{s.label}</span>
                 <span className="block font-semibold text-sm leading-tight">{s.value}</span>
               </span>
               <span className="pin-line h-[2px] w-14 bg-white shadow-[0_0_0_1px_rgb(0_0_0/0.25)]" style={{ transformOrigin: side === 'right' ? 'left' : 'right', ...later(350) }} />
