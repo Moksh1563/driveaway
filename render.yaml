@@ -31,13 +31,13 @@ services:
       - key: VERCEL_PROJECT_PREFIX
         value: driveaway       # https://driveaway.vercel.app is allowed by CORS
       - key: PUBLIC_API_URL
-        sync: false            # optional: this API's URL, e.g. https://driveaway-api.onrender.com (photo and unsubscribe links)
+        sync: false            # optional: this API's URL, e.g. https://driveaway-api.onrender.com (photo and unsubscribe links; defaults to Render's RENDER_EXTERNAL_URL)
       # Booking emails. Render's free plan blocks SMTP, so email goes through Brevo's API (free: 300/day).
       - key: BREVO_API_KEY
         sync: false            # from Brevo: SMTP & API -> API keys
       - key: EMAIL_FROM
         sync: false            # the sender address you verified in Brevo
-      # Razorpay TEST mode (optional; both empty = the simulated test checkout). Only rzp_test_ keys are used.
+      # Razorpay TEST mode (optional; both empty = online payment off, pay at pickup only). Only rzp_test_ keys are used.
       - key: RAZORPAY_KEY_ID
         sync: false            # Razorpay Dashboard (Test Mode) -> Account & Settings -> API Keys
       - key: RAZORPAY_KEY_SECRET

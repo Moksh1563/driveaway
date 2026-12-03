@@ -7,15 +7,13 @@ const { protect } = require('../middleware/authMiddleware');
 const { admin } = require('../middleware/adminMiddleware');
 const Upload = require('../models/Upload');
 const handleError = require('../utils/handleError');
+const { apiBaseUrl } = require('../middleware/securityMiddleware');
 
 // Images are stored in MongoDB (Render's free plan wipes the local disk on every restart)
 // and served by GET /api/uploads/:id. The URL is absolute so it works when the website is
-// served from another domain (website on Vercel, API on Render). PUBLIC_API_URL overrides
-// the detected host if needed.
-const fileUrl = (req, id) => {
-  const base = (process.env.PUBLIC_API_URL || `${req.protocol}://${req.get('host')}`).replace(/\/+$/, '');
-  return `${base}/api/uploads/${id}`;
-};
+// served from another domain (website on Vercel, API on Render). See apiBaseUrl for where the
+// base address comes from.
+const fileUrl = (req, id) => `${apiBaseUrl(req)}/api/uploads/${id}`;
 
 const saveFiles = (req, files) =>
   Upload.insertMany(files.map((file) => ({

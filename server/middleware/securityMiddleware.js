@@ -104,4 +104,18 @@ const isAllowedOrigin = (origin) => {
 // Base URL of the website for links in emails (password reset, availability alerts, offers)
 const clientUrl = () => allowedOrigins()[0] || 'http://localhost:5173';
 
-module.exports = { sanitizeInput, escapeRegex, escapeHtml, isValidEmail, allowedOrigins, isAllowedOrigin, clientUrl };
+/**
+ * Public address of this API, for photo URLs and unsubscribe/confirm links: PUBLIC_API_URL, else the
+ * URL Render gives the service (RENDER_EXTERNAL_URL). The request's own Host header is used only
+ * outside production, so a spoofed Host can never end up in a link or a stored photo URL.
+ */
+const apiBaseUrl = (req) => {
+  const configured = process.env.PUBLIC_API_URL || process.env.RENDER_EXTERNAL_URL;
+  if (configured) return configured.replace(/\/+$/, '');
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('PUBLIC_API_URL is not set: cannot build links to this API');
+  }
+  return `${req.protocol}://${req.get('host')}`;
+};
+
+module.exports = { sanitizeInput, escapeRegex, escapeHtml, isValidEmail, allowedOrigins, isAllowedOrigin, clientUrl, apiBaseUrl };

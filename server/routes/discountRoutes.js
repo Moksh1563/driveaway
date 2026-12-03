@@ -175,6 +175,9 @@ router.post('/validate', protect, async (req, res) => {
 // @route  POST /api/discount/subscribe
 // @access Public (with optional user context)
 // ----------------------------------------------------------------------------
+const GENERIC_SUBSCRIBE_MESSAGE = (email) =>
+  `Thanks! Promo codes will go to ${email}. If this address unsubscribed before, check its inbox for a link to confirm.`;
+
 router.post('/subscribe', optionalProtect, async (req, res) => {
   try {
     const { email } = req.body;
@@ -193,14 +196,19 @@ router.post('/subscribe', optionalProtect, async (req, res) => {
     // An unsubscribe link (inactive record) or the profile switch (marketingOptOut) is an opt-out
     const optedOut = Boolean((subscriber && !subscriber.isActive) || (account && account.marketingOptOut));
 
-    if (optedOut && !own) {
-      // The opt-out stands until the owner confirms through a link emailed to the address
-      requestResubscribe(normalizedEmail, apiBaseUrl(req));
-      return res.json({
-        message: `Check your inbox: we have emailed ${normalizedEmail} a link to confirm you want Driveaway offers again.`,
-        confirmationSent: true,
-      });
+    // Someone who is not signed in as this address gets one answer whatever its state (new,
+    // already subscribed or opted out), so the form cannot be used to find out who is on the list
+    if (!own) {
+      if (optedOut) {
+        // The opt-out stands until the owner confirms through a link emailed to the address
+        requestResubscribe(normalizedEmail, apiBaseUrl(req));
+      } else if (!subscriber) {
+        await DiscountSubscriber.create({ email: normalizedEmail, user: null, isActive: true });
+      }
+      return res.json({ message: GENERIC_SUBSCRIBE_MESSAGE(normalizedEmail) });
     }
+
+    // The signed-in owner of the address: they may know its state
     if (optedOut) {
       await resubscribeEmail(normalizedEmail);
       return res.json({ message: `Welcome back! You've been re-subscribed to Driveaway discount alerts at ${normalizedEmail}.` });
@@ -208,14 +216,7 @@ router.post('/subscribe', optionalProtect, async (req, res) => {
     if (subscriber) {
       return res.json({ message: `You are already subscribed to receive exclusive discounts at ${normalizedEmail}!` });
     }
-
-    // Register new discount subscriber
-    await DiscountSubscriber.create({
-      email: normalizedEmail,
-      user: own ? req.user._id : null,
-      isActive: true,
-    });
-
+    await DiscountSubscriber.create({ email: normalizedEmail, user: req.user._id, isActive: true });
     res.status(201).json({
       message: `🎉 You're subscribed! We will notify ${normalizedEmail} whenever exciting new discounts are launched.`,
     });
