@@ -5,7 +5,7 @@
  *    an account with the same email.
  *  - Sends a few at a time, so one broadcast never fires hundreds of requests at once.
  *  - Every offer email links to GET /api/discount/unsubscribe?email=..&token=.., where the token is
- *    an HMAC-SHA256 of the lowercased email keyed with JWT_SECRET, so only the recipient can use it.
+ *    an HMAC-SHA256 of the lowercased email (key derived from JWT_SECRET), so only the recipient can use it.
  *  - An opt-out is only lifted by the signed-in owner of the address, or through a confirmation link
  *    emailed to it (GET /api/discount/resubscribe, its own HMAC key), never by someone typing it in.
  */
@@ -13,7 +13,7 @@ const crypto = require('crypto');
 const DiscountSubscriber = require('../models/DiscountSubscriber');
 const User = require('../models/User');
 const { sendDiscountBroadcastEmail, sendResubscribeEmail } = require('./emailService');
-const { escapeHtml, isValidEmail, clientUrl } = require('../middleware/securityMiddleware');
+const { escapeHtml, isValidEmail, clientUrl, apiBaseUrl } = require('../middleware/securityMiddleware');
 const { PAINTS, PAINT_ORDER } = require('./paints');
 
 const CONCURRENCY = 4;
@@ -21,7 +21,14 @@ const STOP_AFTER_FAILURES_IN_A_ROW = 5; // the provider is refusing (bad key, qu
 
 const normEmail = (email) => (typeof email === 'string' ? email.trim().toLowerCase() : '');
 
+// Link tokens get their own key derived from JWT_SECRET, so a link token is never a direct
+// HMAC under the key that signs sign-in tokens
 const unsubscribeToken = (email) =>
+  crypto.createHmac('sha256', `unsubscribe|${process.env.JWT_SECRET || ''}`).update(normEmail(email)).digest('hex');
+
+// Links in offer emails sent before the key above existed: keyed with JWT_SECRET itself. Still
+// accepted, so every unsubscribe link already in someone's inbox keeps working.
+const legacyUnsubscribeToken = (email) =>
   crypto.createHmac('sha256', process.env.JWT_SECRET || '').update(normEmail(email)).digest('hex');
 
 // Confirmation links for subscribing again use their own key, so an unsubscribe link can never
@@ -37,11 +44,10 @@ const tokenMatches = (email, token, makeToken) => {
   return given.length === expected.length && crypto.timingSafeEqual(given, expected);
 };
 
-const verifyUnsubscribeToken = (email, token) => tokenMatches(email, token, unsubscribeToken);
+const verifyUnsubscribeToken = (email, token) =>
+  tokenMatches(email, token, unsubscribeToken) || tokenMatches(email, token, legacyUnsubscribeToken);
 const verifyResubscribeToken = (email, token) => tokenMatches(email, token, resubscribeToken);
 
-/** Public address of this API: PUBLIC_API_URL, else the host the request came in on. */
-const apiBaseUrl = (req) => (process.env.PUBLIC_API_URL || `${req.protocol}://${req.get('host')}`).replace(/\/+$/, '');
 
 const unsubscribeUrl = (baseUrl, email) =>
   `${baseUrl}/api/discount/unsubscribe?email=${encodeURIComponent(normEmail(email))}&token=${unsubscribeToken(email)}`;

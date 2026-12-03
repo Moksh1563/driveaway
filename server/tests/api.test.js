@@ -1180,8 +1180,9 @@ test('unsubscribe link: forged tokens are refused; the real one opts the address
   const email = users.b.email;
   await DiscountSubscriber.create({ email, isActive: true });
   const link = (address, token) => fetch(`${BASE}/discount/unsubscribe?email=${encodeURIComponent(address)}&token=${token}`);
-  // The token is HMAC-SHA256(lowercased email) keyed with JWT_SECRET, which the test server shares
-  const tokenFor = (address) => crypto.createHmac('sha256', process.env.JWT_SECRET).update(address.toLowerCase()).digest('hex');
+  // The token is HMAC-SHA256(lowercased email) under a key derived from JWT_SECRET, which the test
+  // server shares ('unsubscribe|' + secret; links signed with the bare secret are covered below)
+  const tokenFor = (address) => crypto.createHmac('sha256', `unsubscribe|${process.env.JWT_SECRET}`).update(address.toLowerCase()).digest('hex');
 
   for (const token of ['0'.repeat(64), tokenFor(users.a.email), 'abc']) {
     const forged = await link(email, token);
@@ -1204,10 +1205,17 @@ test('an opt-out is only undone by its owner or the emailed confirmation link, n
     return !sub.isActive && account.marketingOptOut === true;
   };
 
+  // A stranger gets the same answer for an opted-out, a subscribed and a brand-new address
   const stranger = await api('POST', '/discount/subscribe', { body: { email } });
   assert.equal(stranger.status, 200, JSON.stringify(stranger.data));
-  assert.equal(stranger.data.confirmationSent, true);
+  assert.equal(stranger.data.confirmationSent, undefined);
   assert.ok(await optedOut(), 'still unsubscribed');
+  const fresh = await api('POST', '/discount/subscribe', { body: { email: 'brand-new-subscriber@example.com' } });
+  const again = await api('POST', '/discount/subscribe', { body: { email: 'brand-new-subscriber@example.com' } });
+  const generic = (r, address) => [r.status, r.data.message.replace(address, '<email>')];
+  assert.deepEqual(generic(fresh, 'brand-new-subscriber@example.com'), generic(stranger, email));
+  assert.deepEqual(generic(again, 'brand-new-subscriber@example.com'), generic(stranger, email));
+  await DiscountSubscriber.deleteOne({ email: 'brand-new-subscriber@example.com' });
 
   // The confirmation link: its own HMAC key, so an unsubscribe token does not work here
   const link = (token) => fetch(`${BASE}/discount/resubscribe?email=${encodeURIComponent(email)}&token=${token}`);

@@ -24,8 +24,8 @@ const { isDbUnavailable, DB_DOWN_MESSAGE } = require('./utils/handleError');
 dotenv.config();
 
 // Refuse to start without a strong JWT secret — a missing/weak secret lets anyone forge admin tokens
-if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 16) {
-  console.error('❌ JWT_SECRET is missing or too short (min 16 chars). Set it in server/.env');
+if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
+  console.error('❌ JWT_SECRET is missing or too short (min 32 chars). Set it in server/.env');
   process.exit(1);
 }
 
@@ -57,7 +57,8 @@ app.use(
       if (isAllowedOrigin(origin)) return callback(null, true);
       return callback(new Error(`Origin ${origin} not allowed by CORS`));
     },
-    credentials: true,
+    // Sign-in uses a bearer token in a header, never cookies, so cross-site credentials stay off
+    credentials: false,
   })
 );
 
@@ -88,16 +89,22 @@ app.use(sanitizeInput);
 // Every API route
 app.use('/api', limiter(15, 1000, 'Too many requests, please slow down.'));
 app.use(['/api/auth/login', '/api/auth/register', '/api/auth/password'], limiter(15, 20, 'Too many attempts. Please try again in 15 minutes.'));
-// Per account as well as per IP: failed sign-ins for one email/username are capped wherever they come from
-app.post('/api/auth/login', rateLimit({
+// Failed sign-ins per account: 10 from any one IP, and 50 in total across all IPs. The per-IP
+// bucket stops one attacker quickly without letting a stranger lock the real owner out; the wider
+// cap still slows a guess spread across many machines.
+const loginAccount = (req) => String(req.body?.email ?? '').trim().toLowerCase().slice(0, 254);
+const failedLoginLimiter = (max, keyGenerator) => rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 10,
+  max,
   skipSuccessfulRequests: true,
   standardHeaders: true,
   legacyHeaders: false,
-  keyGenerator: (req) => `login:${String(req.body?.email ?? '').trim().toLowerCase().slice(0, 254)}`,
+  keyGenerator,
   message: { message: 'Too many failed sign-ins for this account. Please try again in 15 minutes.' },
-}));
+});
+app.post('/api/auth/login',
+  failedLoginLimiter(10, (req) => `login:${req.ip}:${loginAccount(req)}`),
+  failedLoginLimiter(50, (req) => `login-any:${loginAccount(req)}`));
 // Reset emails and reset-token guesses
 app.post(['/api/auth/forgot-password', '/api/auth/reset-password/:token'], limiter(15, 8, 'Too many password reset attempts. Please try again in 15 minutes.'));
 // Discount-code guessing: checking a code and booking with one share the same count,
