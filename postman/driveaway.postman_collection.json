@@ -943,7 +943,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"car\": \"{{carId}}\",\n  \"pickupDate\": \"{{pickupDate}}\",\n  \"returnDate\": \"{{returnDate}}\",\n  \"pickupLocation\": \"SG Highway\",\n  \"paymentMethod\": \"Cash\",\n  \"customerName\": \"Postman Customer\",\n  \"customerPhone\": \"9876543210\",\n  \"licenseNumber\": \"GJ01 2020 0001234\"\n}",
+              "raw": "{\n  \"car\": \"{{carId}}\",\n  \"pickupDate\": \"{{pickupDate}}\",\n  \"returnDate\": \"{{returnDate}}\",\n  \"pickupLocation\": \"SG Highway\",\n  \"paymentMethod\": \"Cash\",\n  \"customerName\": \"Postman Customer\",\n  \"customerPhone\": \"9876543210\",\n  \"licenseNumber\": \"GJ01 2020 0001234\",\n  \"dateOfBirth\": \"1995-06-15\",\n  \"idProofType\": \"PAN Card\",\n  \"idProofNumber\": \"ABCDE1234F\",\n  \"address\": \"12 Test Society, SG Highway, Ahmedabad\",\n  \"emergencyContact\": \"Postman Contact\",\n  \"emergencyPhone\": \"9123456789\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -996,7 +996,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"car\": \"{{carId}}\",\n  \"pickupDate\": \"{{pickupDate}}\",\n  \"returnDate\": \"{{returnDate}}\",\n  \"pickupLocation\": \"SG Highway\",\n  \"paymentMethod\": \"Cash\"\n}",
+              "raw": "{\n  \"car\": \"{{carId}}\",\n  \"pickupDate\": \"{{pickupDate}}\",\n  \"returnDate\": \"{{returnDate}}\",\n  \"pickupLocation\": \"SG Highway\",\n  \"paymentMethod\": \"Cash\",\n  \"customerName\": \"Postman Customer\",\n  \"customerPhone\": \"9876543210\",\n  \"licenseNumber\": \"GJ01 2020 0001234\",\n  \"dateOfBirth\": \"1995-06-15\",\n  \"idProofType\": \"PAN Card\",\n  \"idProofNumber\": \"ABCDE1234F\",\n  \"address\": \"12 Test Society, SG Highway, Ahmedabad\",\n  \"emergencyContact\": \"Postman Contact\",\n  \"emergencyPhone\": \"9123456789\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

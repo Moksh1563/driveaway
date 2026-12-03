@@ -106,9 +106,15 @@ async function api(method, url, { token, body, headers = {} } = {}) {
 const isoDay = (offsetDays) => addDays(dayStart(todayIST()), offsetDays).toISOString().slice(0, 10);
 const dayIso = (offsetDays) => `${isoDay(offsetDays)}T00:00:00.000Z`;
 
+// Every booking must carry these driver details (server/utils/driverDetails.js)
+const DRIVER = {
+  customerName: 'Test Driver', customerPhone: '98765 43210', licenseNumber: 'GJ01 2020 0001234',
+  dateOfBirth: '1995-06-15', idProofType: 'PAN Card', idProofNumber: 'ABCDE1234F',
+  address: '12 Test Society, SG Highway, Ahmedabad', emergencyContact: 'Test Contact', emergencyPhone: '91234 56789',
+};
 const book = (who, car, from, to, extra = {}) => api('POST', '/bookings', {
   token: users[who].token,
-  body: { car: car._id.toString(), pickupDate: isoDay(from), returnDate: isoDay(to), pickupLocation: 'SG Highway', paymentMethod: 'Cash', ...extra },
+  body: { car: car._id.toString(), pickupDate: isoDay(from), returnDate: isoDay(to), pickupLocation: 'SG Highway', paymentMethod: 'Cash', ...DRIVER, ...extra },
 });
 const setStatus = (id, status) => api('PATCH', `/bookings/${id}/status`, { token: adminToken, body: { status } });
 const cancelAll = async (ids) => {
@@ -354,19 +360,33 @@ let bookingId;   // a, cars[0], days 2-4, later paid with the test checkout
 let bPendingId;  // b, cars[0], days 4-6
 let bCashId;     // b, cars[0], days 10-12
 
-test('booking validation: past, reversed, too far ahead, too long and bad method are rejected', async () => {
+test('booking validation: bad dates, bad method and missing or invalid driver details are rejected', async () => {
   const car = cars[0];
+  const under18 = `${Number(isoDay(0).slice(0, 4)) - 17}-01-01`;
   const cases = [
     [-5, -2, {}],
     [5, 3, {}],
     [181, 183, {}],
     [10, 101, {}],
     [3, 5, { paymentMethod: 'Bitcoin' }],
+    // Required driver details: each one missing or wrong is refused
+    ...['customerName', 'customerPhone', 'licenseNumber', 'dateOfBirth', 'idProofType', 'idProofNumber', 'address', 'emergencyContact', 'emergencyPhone']
+      .map((k) => [3, 5, { [k]: '' }]),
+    [3, 5, { customerPhone: '12345' }],
+    [3, 5, { dateOfBirth: under18 }],
+    [3, 5, { dateOfBirth: '2001-02-30' }],
+    [3, 5, { idProofType: 'Library Card' }],
+    [3, 5, { idProofType: 'Aadhaar Card', idProofNumber: 'ABCDE1234F' }],
+    [3, 5, { emergencyPhone: '+91 98765 43210' }],
+    [3, 5, { address: 'Short' }],
   ];
   for (const [from, to, extra] of cases) {
     const r = await book('a', car, from, to, extra);
     assert.equal(r.status, 400, `${from}..${to} ${JSON.stringify(extra)}: ${JSON.stringify(r.data)}`);
   }
+  const driverErr = await book('a', car, 3, 5, { idProofNumber: '' });
+  assert.equal(driverErr.data.code, 'DRIVER_DETAILS');
+  assert.match(driverErr.data.message, /PAN Card number/);
   const maintenance = await book('a', maintenanceCar, 3, 5);
   assert.equal(maintenance.status, 400);
 });
@@ -383,6 +403,10 @@ test('booking is created with a server-calculated price', async () => {
   assert.equal(r.data.discountAmount, 0);
   assert.deepEqual(r.data.allowedNextStatuses, ['Confirmed', 'Cancelled']);
   assert.match(r.data.invoiceNumber, /^DA-\d{4}-\d{6}$/);
+  // The required driver details are stored, cleaned
+  assert.equal(r.data.idProofNumber, 'ABCDE1234F');
+  assert.equal(r.data.emergencyContact, 'Test Contact');
+  assert.equal(String(r.data.dateOfBirth).slice(0, 10), '1995-06-15');
   // Creating a booking no longer flips the car to Rented
   assert.equal((await Car.findById(cars[0]._id).lean()).status, 'Available');
 });
@@ -917,7 +941,7 @@ test('fleet trip dates: cars booked or in maintenance on those days are left out
 test('deleting a customer: refused with an active booking, then removes reviews and anonymises bookings', async () => {
   const car = cars[3];
   // A finished, reviewed trip
-  const done = await book('f', car, 150, 152, { licenseNumber: 'GJ01 2020 1234567', address: '1 Test Road', idProofNumber: 'X123' });
+  const done = await book('f', car, 150, 152, { licenseNumber: 'GJ01 2020 1234567', address: '1 Test Road, Ahmedabad', idProofNumber: 'PQRST6789Z' });
   assert.equal(done.status, 201, JSON.stringify(done.data));
   assert.equal((await setStatus(done.data._id, 'Confirmed')).status, 200);
   assert.equal((await setStatus(done.data._id, 'Completed')).status, 200);
