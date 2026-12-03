@@ -8,6 +8,7 @@ import Reveal from '../ui/Reveal';
 import { PAINTS, PAINT_ORDER } from '../../theme/paints';
 import { EASE } from '../../theme/motion';
 import { ERROR_IN } from '../booking/FieldError';
+import { useAuth } from '../../context/AuthContext';
 
 import { HUBS } from '../../theme/hubs';
 
@@ -21,6 +22,7 @@ const formOut = { opacity: 0, y: -6, transition: { duration: 0.15, ease: EASE.in
 const CONFIRM_IN = 'animate-[focus-in_360ms_var(--ease-out)_backwards] [--rise:8px]';
 
 export default function Footer() {
+  const { user } = useAuth();
   const year = new Date().getFullYear();
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
@@ -107,8 +109,14 @@ export default function Footer() {
                   <li><Link to="/fleet" className="hover:underline">The fleet</Link></li>
                   <li><Link to="/about" className="hover:underline">About</Link></li>
                   <li><Link to="/contact" className="hover:underline">Contact</Link></li>
-                  <li><Link to="/login" className="hover:underline">Log in</Link></li>
-                  <li><Link to="/register" className="hover:underline">Create account</Link></li>
+                  {user ? (
+                    <li><Link to={user.role === 'admin' ? '/admin' : '/dashboard'} className="hover:underline">{user.role === 'admin' ? 'Admin panel' : 'My garage'}</Link></li>
+                  ) : (
+                    <>
+                      <li><Link to="/login" className="hover:underline">Log in</Link></li>
+                      <li><Link to="/register" className="hover:underline">Create account</Link></li>
+                    </>
+                  )}
                 </ul>
               </div>
             </div>

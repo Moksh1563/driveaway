@@ -83,6 +83,12 @@ export default function CarCard({ car, index = 0 }) {
             />
           </div>
           {lit && <span className="card-sheen" aria-hidden="true" />}
+          {/* The category's paint as a seam along the photo's edge, so a grid of cards reads as a
+              paint book (and never as identical dark tiles on the dark theme). It widens on hover. */}
+          <span
+            aria-hidden="true"
+            className={`lacquer absolute inset-x-0 bottom-0 h-[3px] origin-bottom transition-transform duration-300 ease-out group-hover:scale-y-[1.67] ${lit ? '' : 'unlit'}`}
+          />
           {/* Paint chip */}
           <span className="lacquer absolute left-3 top-3 rounded-lg px-2.5 py-1.5 code-label text-[11px] shadow-soft">
             {paint.no} · {type}

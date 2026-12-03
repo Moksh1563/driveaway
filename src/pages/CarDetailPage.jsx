@@ -89,6 +89,20 @@ export default function CarDetailPage() {
     );
   }, []);
 
+  // Phones: while the booking card itself is on screen, the price bar steps down out of the way, so
+  // there is never a second "Book this car" button in view
+  const [cardOnScreen, setCardOnScreen] = useState(false);
+  const cardObserver = useRef(null);
+  const watchBookingCard = useCallback((el) => {
+    cardObserver.current?.disconnect();
+    cardObserver.current = null;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(([entry]) => setCardOnScreen(entry.isIntersecting), { rootMargin: '0px 0px -96px 0px' });
+    io.observe(el);
+    cardObserver.current = io;
+  }, []);
+  useEffect(() => () => cardObserver.current?.disconnect(), []);
+
   // The page itself, for a car from the card (preview) or the full record
   const renderCar = () => {
     const paint = paintFor(car.type);
@@ -224,6 +238,7 @@ export default function CarDetailPage() {
               photo landing */}
           <aside className="min-w-0 lg:col-span-4">
             <div
+              ref={watchBookingCard}
               className={`sticky top-[96px] rounded-chip border border-line bg-surface p-6 shadow-lift ${morphed ? 'enter' : 'focus-in'}`}
               style={{ '--d': '180ms', '--rise': morphed ? '10px' : undefined }}
             >
@@ -322,7 +337,12 @@ export default function CarDetailPage() {
 
         {/* Phones: price and the main action stay in reach. Sticky inside the page, so it comes to rest
             above the footer instead of covering it. */}
-        <div ref={slideUpOnce} className="sticky bottom-0 z-30 border-t border-line bg-ground/95 px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
+        <div
+          ref={slideUpOnce}
+          aria-hidden={cardOnScreen || undefined}
+          inert={cardOnScreen ? '' : undefined}
+          className={`sticky bottom-0 z-30 border-t border-line bg-ground/95 px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] backdrop-blur transition-[transform,opacity] lg:hidden ${cardOnScreen ? 'pointer-events-none translate-y-full opacity-0 duration-200 ease-in' : 'duration-300 ease-out'}`}
+        >
           <div className="flex items-center justify-between gap-4">
             <div className="min-w-0">
               <p className="font-wide font-black text-xl leading-none">
@@ -345,13 +365,14 @@ export default function CarDetailPage() {
     );
   };
 
-  // The skeleton (or the error) fades out over the car as it arrives. The car itself sits outside
+  // The error fades out over the car as it arrives; the skeleton clears almost at once (100ms), so
+  // the car's own entrance never plays under a half-faded skeleton. The car itself sits outside
   // AnimatePresence: framer-motion 11 never unregisters a layout element (the thumbnail ring) that
   // unmounts inside a presence child, which would leave the car unable to finish leaving.
   let placeholder = null;
   if (!car && loading) {
     placeholder = (
-      <m.div key="loading" variants={viewSwap} initial="initial" animate="animate" exit="exit">
+      <m.div key="loading" variants={viewSwap} initial="initial" animate="animate" exit={{ opacity: 0, transition: { duration: 0.1 } }}>
         <CarDetailSkeleton />
       </m.div>
     );

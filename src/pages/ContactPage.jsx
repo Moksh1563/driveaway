@@ -44,7 +44,9 @@ export default function ContactPage() {
 
   return (
     <div className="pt-[72px]">
-      {/* The painted head comes into focus; the contact details follow one by one */}
+      {/* The painted head settles in; the contact details follow one by one. The desk wears Luxury's
+          Racing Green on purpose: it is the house colour of the chauffeur-and-wedding cars, the
+          bookings people most often call about. */}
       <section style={paintStyle('Luxury')} className="lacquer on-paint">
         <div className="page-container grid gap-10 py-16 lg:grid-cols-12 lg:py-24">
           <div className="lg:col-span-6">

@@ -64,6 +64,24 @@ const HERO_PHOTO = {
   }),
 };
 
+// The headline is sized from its longest line in characters ("IN FRENCH RACING BLUE." is the
+// widest), never larger than 5rem and never smaller than 2.25rem (on a phone it wraps between
+// words instead). Its box is reserved at the largest size any category can reach, so a repaint
+// never moves the order slip or the photo below it.
+const headlineChars = (type) => Math.max(plural(type).length + 1, paintFor(type).name.length + 4);
+const headlineSize = (type) => `max(2.25rem, min(5rem, calc(100cqw / ${headlineChars(type) * 0.86})))`;
+const SHORTEST_HEADLINE = Math.min(...PAINT_ORDER.map(headlineChars));
+const HEADLINE_BOX = `max(8.1rem, calc(1.8 * min(5rem, 100cqw / ${SHORTEST_HEADLINE * 0.86})))`;
+
+function HeadlineLines({ type }) {
+  return (
+    <>
+      <span className="mask-line"><span style={{ '--i': 0 }}>{plural(type)},</span></span>
+      <span className="mask-line"><span style={{ '--i': 1 }}>in {paintFor(type).name}.</span></span>
+    </>
+  );
+}
+
 export default function HomePage() {
   const navigate = useNavigate();
   const [cars, setCars] = useState([]);
@@ -73,6 +91,7 @@ export default function HomePage() {
   const [paintType, setPaintType] = useState('Hypercar'); // paint currently on the hero ground
   const [selected, setSelected] = useState('Hypercar');   // paint the visitor picked (content follows instantly)
   const [wipe, setWipe] = useState(null);                  // { type, x, key } while the new paint sweeps in
+  const [leaving, setLeaving] = useState(null);            // { type, key }: the last headline lifting out
   const [slip, setSlip] = useState({ location: '', from: '', to: '' });
   const [reviews, setReviews] = useState([]);
   const heroRef = useRef(null);
@@ -81,7 +100,7 @@ export default function HomePage() {
   // the closing headline grows into place as it arrives. Reduced motion holds all of it still.
   const heroDrift = useScrollDrift(heroRef, { y: [0, 36], opacity: [1, 0.25] });
   const photoDrift = useScrollDrift(heroRef, { y: [0, 64] });
-  const closeDrift = useScrollDrift(closeRef, { scale: [0.9, 1], opacity: [0.35, 1], offset: ['start end', 'center center'] });
+  const closeDrift = useScrollDrift(closeRef, { scale: [0.94, 1], opacity: [0.75, 1], offset: ['start end', 'center center'] });
 
   useEffect(() => {
     const controller = new AbortController();
@@ -121,22 +140,25 @@ export default function HomePage() {
 
   const group = book.find((g) => g.type === selected);
   const paint = paintFor(selected);
-  // Longest headline line in characters drives the font size ("IN FRENCH RACING BLUE." is the widest)
-  const headlineChars = Math.max(plural(selected).length + 1, paint.name.length + 4);
 
-  // One motion at a time: scroll back up to the hero first, then sweep the new paint in;
-  // the photo cross-fades as the sweep lands.
+  // One motion at a time, in order: the old headline lifts out, the new paint sweeps in from the
+  // chosen chip, and the new headline rises as the sweep lands (the photo follows the same beat).
+  // If the hero has scrolled mostly out of view, it scrolls back first; a chip tapped while the
+  // hero is on screen (always, on a phone) repaints in place instead of yanking the page.
   const choose = (type, e) => {
     if (type === selected) return;
     const rect = e?.currentTarget?.getBoundingClientRect();
     const x = rect ? `${Math.round(((rect.left + rect.width / 2) / window.innerWidth) * 100)}%` : '50%';
     const paintIn = () => {
+      const key = Date.now();
+      setLeaving({ type: selected, key });
       setSelected(type);
-      setWipe({ type, x, key: Date.now() });
+      setWipe({ type, x, key });
     };
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (window.scrollY <= 0 || reduce) {
-      if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: 'auto' });
+    const heroTop = heroRef.current?.getBoundingClientRect().top ?? 0;
+    if (heroTop > -160 || reduce) {
+      if (heroTop <= -160) window.scrollTo({ top: 0, behavior: 'auto' });
       paintIn();
       return;
     }
@@ -163,16 +185,17 @@ export default function HomePage() {
   // The photo on show changes only once the next one is downloaded (or has failed, and the <img>
   // shows its fallback), so the frame never goes blank or fades in on a half-loaded image; until
   // then the last photo, or the header photo, holds the frame
-  const [heroPhoto, setHeroPhoto] = useState(null); // { url, alt }
+  // The car named on the photo's pill travels with the photo, so the name never changes ahead of it.
+  const [heroPhoto, setHeroPhoto] = useState(null); // { url, alt, car }
   useEffect(() => {
     const url = hero?.images?.main;
     if (!url) {
       // A car without a photo: back to the header photo, never the last car under this car's name
-      if (hero) setHeroPhoto(null);
+      if (hero) setHeroPhoto({ url: null, alt: carTitle(hero), car: hero });
       return undefined;
     }
     let live = true;
-    preloadHero(url).then(() => { if (live) setHeroPhoto({ url, alt: carTitle(hero) }); });
+    preloadHero(url).then(() => { if (live) setHeroPhoto({ url, alt: carTitle(hero), car: hero }); });
     return () => { live = false; };
   }, [hero]);
 
@@ -214,23 +237,50 @@ export default function HomePage() {
           />
         )}
 
-        <div className="page-container relative pt-6 pb-40 lg:pt-8">
-          {/* Headline: full width, sized so its longest line always fits */}
-          <m.div style={{ containerType: 'inline-size', y: heroDrift.y, opacity: heroDrift.opacity }}>
+        <div className="page-container relative flex flex-col pt-6 pb-10 lg:pt-8 lg:pb-40">
+          {/* Headline: full width, sized so its longest line always fits. During a repaint the
+              last headline lifts out on top while the new one waits for the sweep. */}
+          <m.div
+            className="relative"
+            style={{ containerType: 'inline-size', y: heroDrift.y, opacity: heroDrift.opacity }}
+          >
             <h1
               key={selected}
               className="display"
-              style={{ fontSize: `min(5rem, calc(100cqw / ${headlineChars * 0.86}))` }}
+              style={{ fontSize: headlineSize(selected), minHeight: HEADLINE_BOX, '--line-delay': leaving ? '300ms' : '80ms' }}
             >
-              <span className="mask-line"><span style={{ '--i': 0 }}>{plural(selected)},</span></span>
-              <span className="mask-line"><span style={{ '--i': 1 }}>in {paint.name}.</span></span>
+              <HeadlineLines type={selected} />
             </h1>
+            {leaving && (
+              <p
+                key={leaving.key}
+                className="display headline-leave absolute inset-x-0 top-0"
+                style={{ fontSize: headlineSize(leaving.type) }}
+                onAnimationEnd={(e) => { if (e.target === e.currentTarget.lastChild?.firstChild) setLeaving(null); }}
+                aria-hidden="true"
+              >
+                <HeadlineLines type={leaving.type} />
+              </p>
+            )}
           </m.div>
 
-          <div className="mt-6 grid gap-6 lg:mt-8 lg:grid-cols-12 lg:gap-10">
+          {/* Paint picker: the paint book. Choosing a chip widens it and repaints the page from it.
+              Phones and tablets: straight under the headline, standing on a rule, so the signature
+              choice is in the first screen. Desktop: standing on the hero's bottom edge. */}
+          <div className="order-2 mt-1 border-b border-on-paint/40 lg:absolute lg:inset-x-8 lg:bottom-0 lg:mt-0 lg:border-0">
+            {/* While the cars load, all eight paints stand in, so no chip arrives late with the data */}
+            <PaintPicker
+              groups={book.length ? book : PAINT_ORDER.map((type) => ({ type, list: [] }))}
+              selected={selected}
+              onChoose={choose}
+              onPreview={previewPaint}
+            />
+          </div>
+
+          <div className="order-3 mt-6 grid gap-6 lg:mt-8 lg:grid-cols-12 lg:gap-10">
           <Reveal className="lg:col-span-5 flex flex-col" delay={250} stagger={90}>
             <p className="max-w-md text-lg leading-snug">
-              Hypercars, supercars and luxury cars for hire in Ahmedabad. Pick a paint, pick your dates, collect the keys.
+              Hypercars, supercars and luxury cars for hire in Ahmedabad. Every category wears its own house colour: pick one, pick your dates, collect the keys.
             </p>
             <p className="mt-4 code-label text-[13px]">
               Paint {paint.no}
@@ -319,8 +369,8 @@ export default function HomePage() {
                     initial="hidden"
                     animate="shown"
                     exit="gone"
-                    src={heroPhoto ? heroSrc(heroPhoto.url) : '/images/luxury_hypercars_header.webp'}
-                    srcSet={heroPhoto ? imageSrcSet(heroPhoto.url, HERO_WIDTHS) : undefined}
+                    src={heroPhoto?.url ? heroSrc(heroPhoto.url) : '/images/luxury_hypercars_header.webp'}
+                    srcSet={heroPhoto?.url ? imageSrcSet(heroPhoto.url, HERO_WIDTHS) : undefined}
                     sizes={HERO_SIZES}
                     alt={heroPhoto?.alt || 'Driveaway hypercars'}
                     fetchpriority="high"
@@ -332,14 +382,15 @@ export default function HomePage() {
               {/* clear-coat highlight, plus one gloss sweep when the page first loads */}
               <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(118deg,rgb(255_255_255/0.18),transparent_32%)]" />
               <span className="sheen-sweep" aria-hidden="true" />
-              {group?.hero && (
+              {heroPhoto?.car && (
                 <Link
-                  to={`/cars/${group.hero._id}`}
+                  to={`/cars/${heroPhoto.car._id}`}
                   className="absolute bottom-4 right-4 flex items-center gap-3 rounded-full bg-[#0C0C0D]/85 py-2 pl-4 pr-2 text-white hover:bg-[#0C0C0D] transition-colors"
                 >
-                  <span className="text-sm">
-                    <span className="font-semibold">{group.hero.name}</span>
-                    <span className="opacity-70"> · {rupees(group.hero.dailyRate)}/day</span>
+                  {/* The name changes with the photo it labels, never ahead of it */}
+                  <span key={heroPhoto.car._id} className="pill-swap text-sm">
+                    <span className="font-semibold">{heroPhoto.car.name}</span>
+                    <span className="opacity-70"> · {rupees(heroPhoto.car.dailyRate)}/day</span>
                   </span>
                   <span className="grid h-8 w-8 place-items-center rounded-full bg-white text-[#0C0C0D]">
                     <ArrowUpRight className="w-4 h-4" />
@@ -349,19 +400,6 @@ export default function HomePage() {
             </div>
           </div>
         </div>
-        </div>
-
-        {/* Paint picker: the paint book. Choosing a chip widens it and repaints the page from it. */}
-        <div className="absolute inset-x-0 bottom-0">
-          <div className="page-container">
-            {/* While the cars load, all eight paints stand in, so no chip arrives late with the data */}
-            <PaintPicker
-              groups={book.length ? book : PAINT_ORDER.map((type) => ({ type, list: [] }))}
-              selected={selected}
-              onChoose={choose}
-              onPreview={previewPaint}
-            />
-          </div>
         </div>
       </section>
 
@@ -415,14 +453,16 @@ export default function HomePage() {
             <li style={paintStyle(selected)} className="lacquer on-paint flex min-h-[260px] flex-col justify-between rounded-chip rounded-bl-[56px] p-7 shadow-chip">
               <span className="font-wide font-black text-5xl" aria-hidden="true">1</span>
               <span>
-                <span className="block font-wide font-black uppercase tracking-tight text-2xl">Pick a paint</span>
-                <span className="mt-2 block">You picked {paint.name}: {pluralLower(selected)}, from {group ? rupees(group.from) : '—'} a day.</span>
+                <span className="block font-wide font-black uppercase tracking-tight text-2xl">Pick a category</span>
+                <span className="mt-2 block">Each one wears a house colour. Yours is {paint.name}: {pluralLower(selected)}, from {group ? rupees(group.from) : '—'} a day.</span>
               </span>
             </li>
             <li className="relative flex min-h-[260px] flex-col justify-between overflow-hidden rounded-chip bg-[#0C0C0D] p-7 text-white shadow-chip">
               {group?.hero && (
                 <img src={sizedImage(group.hero.images?.main, 640)} alt="" loading="lazy" decoding="async" onError={(e) => handleImageError(e, 640)} className="absolute inset-0 h-full w-full object-cover opacity-55" />
               )}
+              {/* Keeps the white text legible over a bright photo (a red or yellow car) */}
+              <span className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/10" aria-hidden="true" />
               <span className="relative font-wide font-black text-5xl" aria-hidden="true">2</span>
               <span className="relative">
                 <span className="block font-wide font-black uppercase tracking-tight text-2xl">Choose the car</span>
