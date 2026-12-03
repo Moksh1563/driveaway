@@ -44,6 +44,8 @@ coverage/
 .swarm/
 .claude/security-scans/
 .claude/settings.local.json
+# graphify knowledge-graph output (rebuild with /graphify)
+graphify-out/
 
 # Impeccable runtime output (keep PRODUCT.md, DESIGN.md, .impeccable/surfaces, design.json)
 .impeccable/mocks/
