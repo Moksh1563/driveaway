@@ -41,7 +41,10 @@ export default function PayBookingModal({ booking, onClose, onPaid }) {
     if (!razorpay || startedFor.current === bookingId) return;
     startedFor.current = bookingId;
     const opening = toast.loading('Opening Razorpay…');
-    payWithRazorpay(bookingId, { onVerifying: () => toast.loading('Confirming your payment…', { id: opening }) })
+    payWithRazorpay(bookingId, {
+      onVerifying: () => toast.loading('Confirming your payment…', { id: opening }),
+      onFailed: (message) => toast.error(`Payment failed: ${message}`),
+    })
       .then((result) => {
         toast.dismiss(opening);
         if (result.paid) {
