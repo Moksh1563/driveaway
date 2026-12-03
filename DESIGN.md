@@ -27,6 +27,8 @@ colors:
   status-ok: "#156A39"
   status-warn: "#845610"
   status-danger: "#B42020"
+  lacquer-shade: "#0000001F"
+  chip-shadow-deep: "#000000A6"
   clearcoat-status-ok: "#3BB06D"
   clearcoat-status-warn: "#D9963A"
   clearcoat-status-danger: "#F47474"
@@ -66,9 +68,36 @@ typography:
     lineHeight: 1.4
     letterSpacing: "0.12em"
     fontVariation: "'wdth' 62"
+  title-chip:
+    fontFamily: "Archivo, system-ui, sans-serif"
+    fontSize: "22px"
+    fontWeight: 900
+    lineHeight: 1
+    letterSpacing: "-0.025em"
+    fontVariation: "'wdth' 125"
+  body-sm:
+    fontFamily: "Archivo, system-ui, sans-serif"
+    fontSize: "14px"
+    fontWeight: 400
+    lineHeight: 1.45
+    fontVariation: "'wdth' 100"
+  meta:
+    fontFamily: "Archivo, system-ui, sans-serif"
+    fontSize: "13px"
+    fontWeight: 400
+    lineHeight: 1.4
+    fontVariation: "'wdth' 100"
+  label-field:
+    fontFamily: "Archivo, system-ui, sans-serif"
+    fontSize: "12px"
+    fontWeight: 700
+    lineHeight: 1.4
+    letterSpacing: "0.12em"
+    fontVariation: "'wdth' 62"
 rounded:
   badge: "6px"
   tag: "8px"
+  mark: "10px"
   field: "12px"
   chip: "18px"
   modal: "22px"

@@ -27,6 +27,8 @@ colors:
   status-ok: "#156A39"
   status-warn: "#845610"
   status-danger: "#B42020"
+  lacquer-shade: "#0000001F"
+  chip-shadow-deep: "#000000A6"
   clearcoat-status-ok: "#3BB06D"
   clearcoat-status-warn: "#D9963A"
   clearcoat-status-danger: "#F47474"
@@ -66,9 +68,36 @@ typography:
     lineHeight: 1.4
     letterSpacing: "0.12em"
     fontVariation: "'wdth' 62"
+  title-chip:
+    fontFamily: "Archivo, system-ui, sans-serif"
+    fontSize: "22px"
+    fontWeight: 900
+    lineHeight: 1
+    letterSpacing: "-0.025em"
+    fontVariation: "'wdth' 125"
+  body-sm:
+    fontFamily: "Archivo, system-ui, sans-serif"
+    fontSize: "14px"
+    fontWeight: 400
+    lineHeight: 1.45
+    fontVariation: "'wdth' 100"
+  meta:
+    fontFamily: "Archivo, system-ui, sans-serif"
+    fontSize: "13px"
+    fontWeight: 400
+    lineHeight: 1.4
+    fontVariation: "'wdth' 100"
+  label-field:
+    fontFamily: "Archivo, system-ui, sans-serif"
+    fontSize: "12px"
+    fontWeight: 700
+    lineHeight: 1.4
+    letterSpacing: "0.12em"
+    fontVariation: "'wdth' 62"
 rounded:
   badge: "6px"
   tag: "8px"
+  mark: "10px"
   field: "12px"
   chip: "18px"
   modal: "22px"
@@ -250,7 +279,7 @@ Confident ink pills; colour is earned, not default.
 - **Background:** raised, with a 1px line border.
 - **Shadow Strategy:** Flat at Rest; Lift on hover/focus.
 - **Internal Padding:** 20px on car cards, 24–28px on panels.
-- **Car card:** a 16:10 photo (eases to 1.04× scale on hover over 700ms) with a 3px lacquer seam of the car's paint along its bottom edge (thickening to 5px on hover, unlit when the car is unavailable), so a grid never reads as identical tiles in either theme; paint tag top-left, name in title type with full width, company as a label, price in wide black with "/day" muted, specs as a muted inline list. The footer row ("View and book") fills with the car's paint from the left on hover (500ms) and its text turns on-paint.
+- **Car card:** a 16:10 photo (eases to 1.04× scale on hover over 700ms) with a 3px lacquer seam of the car's paint along its bottom edge (thickening to 5px on hover, unlit when the car is unavailable), so a grid never reads as identical tiles in either theme; paint tag top-left, name in title type with full width, company as a label, price in wide black with "/day" muted, specs as a muted inline list. The footer row ("View and book") is a full-bleed strip under a hairline, never a bordered box inside the card, and fills with the car's paint from the left on hover (500ms) and its text turns on-paint.
 
 ### Inputs / Fields
 - **Style:** raised background, 1px line border, 12px corners, 12px × 16px padding, 14px text, placeholder in full-strength muted (70% fell to 3.7:1). Labels above in label type at 12px, muted.

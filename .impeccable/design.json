@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-03T11:55:56.620Z",
+  "generatedAt": "2026-12-03T12:06:47.903Z",
   "title": "Design System: Driveaway",
   "extensions": {
     "colorMeta": {
@@ -479,6 +479,18 @@
           "#FEC3C0",
           "#FEEDEC"
         ]
+      },
+      "lacquer-shade": {
+        "role": "neutral",
+        "displayName": "Lacquer shade",
+        "purpose": "Black at 12%: the darkening along the bottom 30% of every lacquer surface.",
+        "canonical": "rgb(0 0 0 / 0.12)"
+      },
+      "chip-shadow-deep": {
+        "role": "neutral",
+        "displayName": "Chip shadow, chosen",
+        "purpose": "Black at 65%: the deeper drop shadow under the chosen paint chip.",
+        "canonical": "rgb(0 0 0 / 0.65)"
       }
     },
     "typographyMeta": {
@@ -501,6 +513,22 @@
       "label": {
         "displayName": "Code label",
         "purpose": "Paint codes, spec labels, badges (.code-label, 11-13px, never below 11px); field labels (.field-label) at 12px muted."
+      },
+      "title-chip": {
+        "displayName": "Chip title",
+        "purpose": "Category name on the chosen paint picker chip; 125% black uppercase."
+      },
+      "body-sm": {
+        "displayName": "Body small",
+        "purpose": "Buttons, fields, toasts and card footer rows."
+      },
+      "meta": {
+        "displayName": "Meta",
+        "purpose": "Spec lists, fine print and secondary lines at 13px."
+      },
+      "label-field": {
+        "displayName": "Field label",
+        "purpose": "Form field labels (.field-label) and legal-page metadata at 12px, muted."
       }
     },
     "shadows": [
@@ -523,6 +551,11 @@
         "name": "lacquer-highlight",
         "value": "linear-gradient(118deg, rgb(255 255 255 / 0.14) 0%, rgb(255 255 255 / 0.04) 28%, transparent 46%), linear-gradient(to bottom, transparent 70%, rgb(0 0 0 / 0.12))",
         "purpose": "Background overlay (not a box-shadow) that turns a flat paint into lacquer."
+      },
+      {
+        "name": "chip-active",
+        "value": "inset 0 0 0 2px rgb(var(--on-paint) / 0.9), 0 1px 0 rgb(255 255 255 / 0.18) inset, 0 26px 50px -18px rgb(0 0 0 / 0.65)",
+        "purpose": "The chosen paint chip: an on-paint inner edge and a deeper drop."
       }
     ],
     "motion": [
@@ -715,9 +748,9 @@
       "name": "Car Card",
       "kind": "card",
       "refersTo": "car-card",
-      "description": "Fleet card: photo with a 3px paint seam, paint tag, name, price; the footer row fills with paint on hover.",
+      "description": "Fleet card: photo with a 3px paint seam, paint tag, name, price; a full-bleed footer strip under a hairline fills with paint on hover.",
       "html": "<a class=\"ds-card\" href=\"#\"><div class=\"ds-card-photo\"><span class=\"ds-card-tag\">02 · Supercar</span><span class=\"ds-card-seam\"></span></div><div class=\"ds-card-body\"><h3>Ferrari SF90</h3><div class=\"ds-card-row\"><span class=\"ds-card-co\">Ferrari</span><span class=\"ds-card-price\">₹1,85,000<small>/day</small></span></div><p class=\"ds-card-specs\">2 seats · Hybrid · Automatic</p><span class=\"ds-card-cta\"><span class=\"ds-card-fill\"></span><span class=\"ds-card-cta-t\">View and book <svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/></svg></span></span></div></a>",
-      "css": ".ds-card { font-family: Archivo, system-ui, sans-serif; display: flex; flex-direction: column; width: 300px; overflow: hidden; border-radius: 18px; border: 1px solid rgb(var(--line, 214 210 203)); background: rgb(var(--raised, 255 255 255)); color: rgb(var(--ink, 17 17 19)); text-decoration: none; transition: transform 300ms ease-out, box-shadow 300ms ease-out; } .ds-card:hover, .ds-card:focus-visible { transform: translateY(-4px); box-shadow: 0 24px 60px -24px rgb(0 0 0 / 0.45); } .ds-card:focus-visible { outline: 2px solid rgb(var(--ink, 17 17 19)); outline-offset: 3px; } .ds-card-photo { position: relative; aspect-ratio: 16/10; background: #4A4E57; } .ds-card-tag { position: absolute; left: 12px; top: 12px; border-radius: 8px; padding: 6px 10px; font-size: 11px; font-stretch: 62%; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; background: rgb(var(--paint, 208 2 27)); color: rgb(var(--on-paint, 255 255 255)); } .ds-card-body { padding: 20px; } .ds-card-body h3 { margin: 0; font-stretch: 125%; font-weight: 900; text-transform: uppercase; font-size: 17px; line-height: 1.05; letter-spacing: -0.025em; } .ds-card-row { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; } .ds-card-co { font-size: 11px; font-stretch: 62%; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; color: rgb(var(--muted, 94 91 87)); } .ds-card-price { font-stretch: 125%; font-weight: 900; font-size: 18px; } .ds-card-price small { margin-left: 4px; font-size: 12px; font-weight: 400; font-stretch: 100%; color: rgb(var(--muted, 94 91 87)); } .ds-card-specs { margin: 16px 0 20px; font-size: 13px; color: rgb(var(--muted, 94 91 87)); } .ds-card-cta { position: relative; display: block; overflow: hidden; border-radius: 12px; border: 1px solid rgb(var(--line, 214 210 203)); } .ds-card-fill { position: absolute; inset: 0; background: rgb(var(--paint, 208 2 27)); transform: scaleX(0); transform-origin: left; transition: transform 500ms ease-out; } .ds-card-cta-t { position: relative; display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; font-size: 14px; font-weight: 600; transition: color 300ms; } .ds-card:hover .ds-card-fill, .ds-card:focus-visible .ds-card-fill { transform: scaleX(1); } .ds-card:hover .ds-card-cta-t, .ds-card:focus-visible .ds-card-cta-t { color: rgb(var(--on-paint, 255 255 255)); } .ds-card-seam { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgb(var(--paint, 208 2 27)); transform-origin: bottom; transition: transform 300ms cubic-bezier(0.32, 0.72, 0, 1); } .ds-card:hover .ds-card-seam { transform: scaleY(1.67); }"
+      "css": ".ds-card { font-family: Archivo, system-ui, sans-serif; display: flex; flex-direction: column; width: 300px; overflow: hidden; border-radius: 18px; border: 1px solid rgb(var(--line, 214 210 203)); background: rgb(var(--raised, 255 255 255)); color: rgb(var(--ink, 17 17 19)); text-decoration: none; transition: transform 300ms ease-out, box-shadow 300ms ease-out; } .ds-card:hover, .ds-card:focus-visible { transform: translateY(-4px); box-shadow: 0 24px 60px -24px rgb(0 0 0 / 0.45); } .ds-card:focus-visible { outline: 2px solid rgb(var(--ink, 17 17 19)); outline-offset: 3px; } .ds-card-photo { position: relative; aspect-ratio: 16/10; background: #4A4E57; } .ds-card-tag { position: absolute; left: 12px; top: 12px; border-radius: 8px; padding: 6px 10px; font-size: 11px; font-stretch: 62%; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; background: rgb(var(--paint, 208 2 27)); color: rgb(var(--on-paint, 255 255 255)); } .ds-card-body { padding: 20px; } .ds-card-body h3 { margin: 0; font-stretch: 125%; font-weight: 900; text-transform: uppercase; font-size: 17px; line-height: 1.05; letter-spacing: -0.025em; } .ds-card-row { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; } .ds-card-co { font-size: 11px; font-stretch: 62%; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; color: rgb(var(--muted, 94 91 87)); } .ds-card-price { font-stretch: 125%; font-weight: 900; font-size: 18px; } .ds-card-price small { margin-left: 4px; font-size: 12px; font-weight: 400; font-stretch: 100%; color: rgb(var(--muted, 94 91 87)); } .ds-card-specs { margin: 16px 0 20px; font-size: 13px; color: rgb(var(--muted, 94 91 87)); } .ds-card-cta { position: relative; display: block; overflow: hidden; margin: 0 -20px -20px; border-top: 1px solid rgb(var(--line, 214 210 203)); } .ds-card-fill { position: absolute; inset: 0; background: rgb(var(--paint, 208 2 27)); transform: scaleX(0); transform-origin: left; transition: transform 500ms ease-out; } .ds-card-cta-t { position: relative; display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; font-size: 14px; font-weight: 600; transition: color 300ms; } .ds-card:hover .ds-card-fill, .ds-card:focus-visible .ds-card-fill { transform: scaleX(1); } .ds-card:hover .ds-card-cta-t, .ds-card:focus-visible .ds-card-cta-t { color: rgb(var(--on-paint, 255 255 255)); } .ds-card-seam { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgb(var(--paint, 208 2 27)); transform-origin: bottom; transition: transform 300ms cubic-bezier(0.32, 0.72, 0, 1); } .ds-card:hover .ds-card-seam { transform: scaleY(1.67); }"
     },
     {
       "name": "Swatch Chip",

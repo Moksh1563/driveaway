@@ -139,7 +139,7 @@ export default function AdminMessagesPage() {
                 {msg.subject && <p className="text-ink text-xs font-semibold mb-1">{msg.subject}</p>}
                 <p className="text-muted text-xs truncate">{msg.message}</p>
                 {msg.isRead && (
-                  <span className="text-ok text-[10px] font-bold flex items-center gap-1 mt-1.5">
+                  <span className="text-ok code-label text-[11px] flex items-center gap-1 mt-1.5">
                     <CheckCheck className="w-3 h-3" /> Read
                   </span>
                 )}

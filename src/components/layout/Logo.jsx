@@ -12,7 +12,7 @@ export default function Logo({ to = '/', sub = 'Ahmedabad', className = '' }) {
       </span>
       <span className="leading-none">
         <span className="block font-wide font-black uppercase tracking-tight text-[17px]">Driveaway</span>
-        {sub && <span className="block code-label text-[10px] text-muted mt-0.5">{sub}</span>}
+        {sub && <span className="block code-label text-[11px] text-muted mt-0.5">{sub}</span>}
       </span>
     </Link>
   );
