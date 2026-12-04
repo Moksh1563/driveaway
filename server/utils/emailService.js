@@ -3,7 +3,6 @@ const nodemailer = require('nodemailer');
 const User = require('../models/User');
 const { escapeHtml, isValidEmail, clientUrl } = require('../middleware/securityMiddleware');
 const { PAINTS, PAINT_ORDER, HOUSE_PAINT, paintFor } = require('./paints');
-const { buildInvoicePdf, invoiceFilename } = require('./invoicePdf');
 const {
   carTitle: carTitleText, extractBookingInfo, fareLines, formatAmount, formatDate, dayLabel,
 } = require('./invoiceFormat');
@@ -337,6 +336,8 @@ const sendBookingEmail = async ({ booking, car, user, variant }) => {
     if (!account || !isValidEmail(account.email)) return null;
     const carDoc = car || booking.car;
     const forInvoice = withAccount(booking, account);
+    // Loaded on first use, not at startup: jsPDF is slow to load and most wake-ups never need it
+    const { buildInvoicePdf, invoiceFilename } = require('./invoicePdf');
     const { subject, html } = buildBookingConfirmationEmail({ booking: forInvoice, car: carDoc, user: account, variant });
     return {
       from: from('Driveaway Rentals'),
@@ -596,6 +597,38 @@ const sendPasswordResetEmail = async ({ to, name, resetUrl } = {}) =>
   });
 
 /**
+ * Sign-up code (POST /api/auth/register): the account is only created once this code is entered
+ */
+const buildSignupCodeEmail = ({ name: rawName, code, expiresInMinutes = 10 }) => {
+  const name = escapeHtml(rawName || '');
+  const digits = escapeHtml(String(code || ''));
+  return {
+    subject: `${String(code || '')} is your Driveaway sign-up code`,
+    html: layout({
+      paint: HOUSE_PAINT,
+      eyebrow: 'Account',
+      title: 'Your sign-up<br>code.',
+      preheader: `Enter it on the sign-up page within ${expiresInMinutes} minutes.`,
+      intro: `${name ? `Hi <strong>${name}</strong>, e` : 'E'}nter this code on the Driveaway sign-up page to confirm your email and create your account. It works for the next ${expiresInMinutes} minutes.`,
+      body: `
+        <tr><td style="padding:26px 32px 0 32px;">
+          <div style="display:inline-block;padding:16px 26px;border:1px solid ${LINE};border-radius:14px;font-family:${DISPLAY};font-size:34px;font-weight:900;letter-spacing:8px;color:${INK};">${digits}</div>
+        </td></tr>
+        ${note('Never share this code. Driveaway will never ask you for it by phone or chat.')}`,
+      footer: 'Did not try to sign up? Ignore this email and no account is created.',
+    }),
+  };
+};
+
+/** Resolves to { sent, error? }; never rejects. */
+const sendSignupCodeEmail = async ({ to, name, code } = {}) =>
+  deliver('sign-up code', async () => {
+    if (!isValidEmail(to) || typeof code !== 'string' || !/^\d{6}$/.test(code)) return null;
+    const { subject, html } = buildSignupCodeEmail({ name, code });
+    return { from: from('Driveaway Accounts'), to: to.trim(), subject, html };
+  });
+
+/**
  * Confirm offer emails for an address that unsubscribed earlier (someone asked to subscribe it again)
  */
 const buildResubscribeEmail = ({ confirmUrl }) => {
@@ -635,6 +668,7 @@ module.exports = {
   sendDiscountBroadcastEmail,
   sendContactMessageEmail,
   sendPasswordResetEmail,
+  sendSignupCodeEmail,
   sendResubscribeEmail,
   // builders (used to preview the templates without sending)
   buildBookingConfirmationEmail,
@@ -643,5 +677,6 @@ module.exports = {
   buildDiscountBroadcastEmail,
   buildContactEmails,
   buildPasswordResetEmail,
+  buildSignupCodeEmail,
   buildResubscribeEmail,
 };

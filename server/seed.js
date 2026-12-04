@@ -110,9 +110,9 @@ const seedData = async () => {
     console.log('🗑️  Cleared all collections');
 
     // Create users
-    const salt = await bcrypt.genSalt(10);
-    const adminPassword = await bcrypt.hash(ADMIN_PASSWORD, salt);
-    const userPassword = await bcrypt.hash(USER_PASSWORD, salt);
+    // Same cost as every other password hash (BCRYPT_COST in authController.js), each with its own salt
+    const adminPassword = await bcrypt.hash(ADMIN_PASSWORD, 10);
+    const userPassword = await bcrypt.hash(USER_PASSWORD, 10);
 
     await User.create({
       username: 'admin',

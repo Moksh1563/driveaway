@@ -108,7 +108,7 @@ export default function ProfileTab() {
             <input type="password" autoComplete="new-password" value={pwForm.newPassword} onChange={(e) => setPwForm((p) => ({ ...p, newPassword: e.target.value }))} className="field" />
           </label>
         </div>
-        {pwError && <p key={pwError} role="alert" className={`mt-4 rounded-xl bg-danger/10 px-4 py-3 text-sm text-danger dark:text-[#F28B82] ${ERROR_IN}`}>{pwError}</p>}
+        {pwError && <p key={pwError} role="alert" className={`mt-4 rounded-xl bg-danger/10 px-4 py-3 text-sm text-danger ${ERROR_IN}`}>{pwError}</p>}
         <Button type="submit" variant="secondary" loading={savingPassword} className="mt-6">Change password</Button>
       </form>
     </div>

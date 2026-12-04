@@ -34,7 +34,21 @@
         var t = localStorage.getItem('driveaway_theme');
         if (t === 'light') document.documentElement.classList.remove('dark');
       } catch (e) {}
-      document.documentElement.setAttribute('data-first-route', location.pathname === '/' ? 'home' : 'page');
+      var home = location.pathname === '/';
+      document.documentElement.setAttribute('data-first-route', home ? 'home' : 'page');
+      // The home hero's first photo is the largest paint there, so start it now rather than after the
+      // JavaScript runs, and only on the home page. imagesrcset/imagesizes must match the <img> in
+      // HomePage.jsx exactly, or the browser downloads the photo twice.
+      if (home) {
+        var l = document.createElement('link');
+        l.rel = 'preload';
+        l.as = 'image';
+        l.href = '/images/luxury_hypercars_header.webp';
+        l.setAttribute('imagesrcset', '/images/luxury_hypercars_header-640.webp 640w, /images/luxury_hypercars_header-1024.webp 1024w, /images/luxury_hypercars_header.webp 1376w');
+        l.setAttribute('imagesizes', '(min-width: 1024px) 55vw, 100vw');
+        l.setAttribute('fetchpriority', 'high');
+        document.head.appendChild(l);
+      }
     </script>
 
     <!-- Fonts and photo hosts: connect early, load without blocking render -->

@@ -42,8 +42,8 @@ ReactDOM.createRoot(document.getElementById('root')).render(
               fontWeight: 600,
               fontSize: '14px',
             },
-            success: { iconTheme: { primary: '#1E8E4E', secondary: '#fff' } },
-            error: { iconTheme: { primary: '#C81E1E', secondary: '#fff' } },
+            success: { iconTheme: { primary: 'rgb(var(--ok))', secondary: 'rgb(var(--ground))' } },
+            error: { iconTheme: { primary: 'rgb(var(--danger))', secondary: 'rgb(var(--ground))' } },
           }}
         />
       </AuthProvider>

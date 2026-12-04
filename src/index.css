@@ -144,9 +144,11 @@
   .unlit { filter: saturate(0.15) brightness(0.92); }
   .unlit.lacquer::after { background: none; }
 
-  /* Form fields */
+  /* Form fields. The resting border is muted at 75% (not the hairline --line), so the field's edge
+     reaches 3:1 against its fill and the page behind in both themes (light 3.73 / 3.10 on ground,
+     dark 4.09 / 4.86); focus still darkens it to ink. */
   .field {
-    @apply w-full rounded-xl border border-line bg-raised px-4 py-3 text-sm text-ink placeholder:text-muted
+    @apply w-full rounded-xl border border-muted/75 bg-raised px-4 py-3 text-sm text-ink placeholder:text-muted
       focus:border-ink focus:ring-0 focus:outline-none transition-colors;
   }
   .field-label { @apply block mb-1.5 code-label text-[12px] text-muted; }

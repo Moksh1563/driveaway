@@ -56,8 +56,11 @@ test mode** when its test keys are set; without them online payment is off and c
   per-customer limit. A code that doesn't apply is refused with the reason, never silently dropped.
 - **Invoices**: a PDF made on the server (also attached to the booking confirmation email) and a WhatsApp
   message. Booking, payment and status emails go to the account's email address.
-- **Accounts**: register, sign in, profile, change password (signs out other sessions) and **forgot password**
-  (an emailed link valid for 30 minutes; outside production the link is also printed in the server console).
+- **Accounts**: register with an emailed 6-digit code (valid 10 minutes, 5 tries, resend after a minute; the
+  account is only created once the code is entered), sign in, sign out (ends that session on the server too),
+  profile, change password (signs out other sessions) and **forgot password** (an emailed link valid for
+  30 minutes). Outside production the sign-up code and the reset link are also printed in the server console.
+  In production sign-up needs email set up (see DEPLOY.md, "Booking emails"); without it, sign-up is paused.
 - **Offer emails**: subscribe to new promo codes; every offer email has a one-click unsubscribe link.
 - Rental terms and privacy pages, dark and light themes, and a "waking up the server" banner when the
   free API host is starting up.

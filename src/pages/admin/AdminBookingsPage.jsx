@@ -8,6 +8,7 @@ import Button from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
 import ConfirmDialog from '../../components/admin/ConfirmDialog';
 import LoadError from '../../components/admin/LoadError';
+import TableScroll from '../../components/admin/TableScroll';
 import { generatePDF, sendWhatsAppInvoice } from '../../components/invoice/InvoiceGenerator';
 import { TableSkeleton } from '../../components/ui/Skeletons';
 import { paymentLabel, paymentRef, refundState } from '../../utils/payment';
@@ -258,7 +259,7 @@ export default function AdminBookingsPage() {
             onChange={e => setSearch(e.target.value)}
             aria-label="Search bookings"
             placeholder="Search by invoice number, driver name, email..."
-            className="w-full bg-raised border border-line rounded-chip pl-10 pr-4 py-3 text-ink text-sm outline-none focus:ring-2 focus:ring-ink/30 "
+            className="w-full bg-raised border border-muted/75 rounded-chip pl-10 pr-4 py-3 text-ink text-sm outline-none focus:border-ink focus:ring-1 focus:ring-ink "
           />
         </div>
         <div className="flex gap-2 flex-wrap" role="group" aria-label="Filter by status">
@@ -290,7 +291,7 @@ export default function AdminBookingsPage() {
         <LoadError message={error} onRetry={reload} />
       ) : (
         <m.div {...viewIn} className="bg-surface border border-line rounded-chip overflow-hidden shadow-sm">
-          <div className={`overflow-x-auto transition-opacity duration-150 ${loading ? 'opacity-60' : ''}`} aria-busy={loading || undefined}>
+          <TableScroll className={`transition-opacity duration-150 ${loading ? 'opacity-60' : ''}`} aria-busy={loading || undefined}>
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-muted text-xs uppercase font-bold tracking-wider border-b border-line">
@@ -412,7 +413,7 @@ export default function AdminBookingsPage() {
                 )}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
           {/* Pagination */}
           {totalPages > 1 && (
             <div className="flex items-center justify-between px-4 py-3 border-t border-line">
@@ -532,14 +533,10 @@ export default function AdminBookingsPage() {
               <Button onClick={() => generatePDF(viewModal, viewModal.car)} icon={Download} variant="secondary" className="w-full font-bold">
                 Invoice PDF
               </Button>
-              <button
-                type="button"
-                onClick={() => sendWhatsAppInvoice(viewModal, viewModal.car)}
-                className="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white rounded-xl font-bold flex items-center justify-center gap-2 transition-[color,background-color,border-color,opacity,box-shadow,transform] text-sm shadow-sm"
-              >
-                <MessageCircle className="w-4 h-4 text-white" />
+              {/* Same pill as the PDF button beside it: chrome stays neutral, no off-palette green */}
+              <Button onClick={() => sendWhatsAppInvoice(viewModal, viewModal.car)} icon={MessageCircle} variant="secondary" className="w-full font-bold">
                 WhatsApp Invoice
-              </button>
+              </Button>
             </div>
           </div>
         )}

@@ -123,13 +123,16 @@ export default function AdminLayout() {
         </div>
       </aside>
 
-      <div className="min-w-0 flex-1">
+      {/* The page's main landmark sits beside the sidebar (App renders a plain div on admin routes), so the
+          "Skip to content" link (#main-content) lands past the sidebar's links. tabIndex -1 lets the
+          skip link move focus here; no focus ring, since it is a content area rather than a control */}
+      <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 outline-none">
         <div ref={contentRef} className="mx-auto max-w-7xl p-5 sm:p-8">
           <Suspense fallback={location.pathname === '/admin' ? <AdminDashboardSkeleton /> : <TableSkeleton />}>
             <Outlet />
           </Suspense>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

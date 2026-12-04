@@ -8,7 +8,7 @@ export const ERROR_IN = 'animate-[rise_200ms_var(--ease-out)_backwards] [--rise:
 export default function FieldError({ id, children }) {
   if (!children) return null;
   return (
-    <p key={String(children)} id={id} className={`mt-1.5 text-xs font-semibold text-danger dark:text-[#F28B82] ${ERROR_IN}`}>
+    <p key={String(children)} id={id} className={`mt-1.5 text-xs font-semibold text-danger ${ERROR_IN}`}>
       {children}
     </p>
   );

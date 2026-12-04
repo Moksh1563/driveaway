@@ -44,7 +44,7 @@ export default function PaintPicker({ groups, selected, onChoose, onPreview }) {
     if (!row || !chip || row.scrollWidth <= row.clientWidth) return undefined;
     const t = setTimeout(() => {
       const target = chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2;
-      row.scrollTo({ left: Math.max(0, target), behavior: 'smooth' });
+      row.scrollTo({ left: Math.max(0, target), behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     }, 320);
     return () => clearTimeout(t);
   }, [selected, groups.length]);
@@ -91,11 +91,11 @@ export default function PaintPicker({ groups, selected, onChoose, onPreview }) {
                 <span className="code-label text-[11px]">Paint {p.no}</span>
                 <span>
                   <span className="block font-wide font-black uppercase leading-none tracking-tight text-[22px]">{g.type}</span>
-                  <span className="mt-1.5 block text-xs">
+                  <span className="mt-1.5 block text-xs font-semibold">
                     {p.name}{count ? ` · ${count} ${count === 1 ? 'car' : 'cars'}` : ''}
                   </span>
                   {count > 0 && (
-                    <span className="mt-0.5 block text-xs opacity-80">from {rupees(g.from)} a day</span>
+                    <span className="mt-0.5 block text-xs">from {rupees(g.from)} a day</span>
                   )}
                 </span>
               </span>

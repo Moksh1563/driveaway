@@ -22,6 +22,7 @@ import CountUp from '../../components/ui/CountUp';
 import { ERROR_IN } from '../../components/booking/FieldError';
 import ConfirmDialog from '../../components/admin/ConfirmDialog';
 import LoadError from '../../components/admin/LoadError';
+import TableScroll from '../../components/admin/TableScroll';
 import CreateDiscountForm from '../../components/admin/CreateDiscountForm';
 import IconSwap from '../../components/layout/IconSwap';
 import { TableSkeleton } from '../../components/ui/Skeletons';
@@ -263,7 +264,8 @@ export default function AdminDiscountsPage() {
             No promo codes created yet. Click "Create Promo Code" to get started!
           </div>
         ) : (
-          <m.div {...viewIn} className="overflow-x-auto">
+          <m.div {...viewIn}>
+            <TableScroll>
             <table className="w-full text-left text-sm">
               <thead className="bg-raised text-xs font-bold uppercase tracking-wider text-muted border-b border-line">
                 <tr>
@@ -405,6 +407,7 @@ export default function AdminDiscountsPage() {
                 </AnimatePresence>
               </tbody>
             </table>
+            </TableScroll>
           </m.div>
         )}
       </m.div>
@@ -457,7 +460,7 @@ export default function AdminDiscountsPage() {
                     value={customBroadcastMsg}
                     onChange={(e) => setCustomBroadcastMsg(e.target.value)}
                     placeholder="e.g. Grab 20% off all supercars and SUVs this weekend! Book now before vehicles run out."
-                    className="w-full bg-raised border border-line rounded-xl px-4 py-2.5 text-sm text-ink placeholder:text-muted/70 focus:outline-none focus:ring-2 focus:ring-ink/30"
+                    className="w-full bg-raised border border-muted/75 rounded-xl px-4 py-2.5 text-sm text-ink placeholder:text-muted focus:outline-none focus:border-ink focus:ring-1 focus:ring-ink"
                   />
                 </div>
 

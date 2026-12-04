@@ -23,7 +23,9 @@ exports.createReview = async (req, res) => {
     if (booking.user.toString() !== req.user.id) return res.status(403).json({ message: 'Not authorized' });
     if (booking.status !== 'Completed') return res.status(400).json({ message: 'You can only review completed bookings' });
 
-    const existingReview = await Review.findOne({ booking: bookingId });
+    // Includes the user so the lookup uses the unique { user, booking } index instead of scanning
+    // every review (the booking's owner was checked above, so the answer is the same)
+    const existingReview = await Review.findOne({ user: req.user.id, booking: bookingId });
     if (existingReview) return res.status(400).json({ message: 'You have already reviewed this booking' });
 
     const review = await Review.create({

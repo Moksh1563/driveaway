@@ -77,4 +77,4 @@ function checkDriverDetails(body) {
   };
 }
 
-module.exports = { checkDriverDetails, ID_PROOFS, MIN_AGE };
+module.exports = { checkDriverDetails, isIndianMobile, parseBirthDay, birthdayAt, ID_PROOFS, MIN_AGE };

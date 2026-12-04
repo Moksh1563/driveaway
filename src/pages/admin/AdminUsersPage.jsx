@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import api from '../../api/axios';
 import ConfirmDialog from '../../components/admin/ConfirmDialog';
 import LoadError from '../../components/admin/LoadError';
+import TableScroll from '../../components/admin/TableScroll';
 import { TableSkeleton } from '../../components/ui/Skeletons';
 import { EASE, listItem } from '../../theme/motion';
 import useDebounced from '../../hooks/useDebounced';
@@ -93,7 +94,7 @@ export default function AdminUsersPage() {
           onChange={e => setSearch(e.target.value)}
           aria-label="Search customers"
           placeholder="Search by customer name or email..."
-          className="w-full bg-raised border border-line rounded-chip pl-10 pr-4 py-3 text-ink text-sm outline-none focus:ring-2 focus:ring-ink/30 "
+          className="w-full bg-raised border border-muted/75 rounded-chip pl-10 pr-4 py-3 text-ink text-sm outline-none focus:border-ink focus:ring-1 focus:ring-ink "
         />
       </div>
 
@@ -103,7 +104,7 @@ export default function AdminUsersPage() {
         <>
           {error && <LoadError message={error} onRetry={fetchUsers} />}
           <m.div {...viewIn} className="bg-surface border border-line rounded-chip overflow-hidden shadow-sm">
-            <div className={`overflow-x-auto transition-opacity duration-150 ${loading ? 'opacity-60' : ''}`} aria-busy={loading || undefined}>
+            <TableScroll className={`transition-opacity duration-150 ${loading ? 'opacity-60' : ''}`} aria-busy={loading || undefined}>
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-muted text-xs uppercase font-bold tracking-wider border-b border-line">
@@ -161,7 +162,7 @@ export default function AdminUsersPage() {
                   )}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           </m.div>
         </>
       )}

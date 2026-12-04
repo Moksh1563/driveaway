@@ -27,6 +27,7 @@ const Review = require('../models/Review');
 const CarAlert = require('../models/CarAlert');
 const DiscountSubscriber = require('../models/DiscountSubscriber');
 const Upload = require('../models/Upload');
+const PendingSignup = require('../models/PendingSignup');
 const { todayIST, dayStart, addDays } = require('../utils/dates');
 
 const TEST_URI = process.env.TEST_MONGO_URI || 'mongodb://127.0.0.1:27017/driveaway_test';
@@ -80,6 +81,7 @@ async function removeTestData() {
     DiscountSubscriber.deleteMany({ $or: [{ email: TEST_EMAIL_RE }, { email: { $in: emails } }] }),
     DiscountCode.deleteMany({ code: { $regex: `^${CODE_PREFIX}` } }),
     Upload.deleteMany({ uploadedBy: { $in: userIds } }),
+    PendingSignup.deleteMany({ email: TEST_EMAIL_RE }),
   ]);
   await Promise.all([
     User.deleteMany({ _id: { $in: userIds } }),
@@ -100,6 +102,18 @@ async function api(method, url, { token, body, headers = {} } = {}) {
   let data = null;
   try { data = await res.json(); } catch { /* non-JSON */ }
   return { status: res.status, data, headers: res.headers };
+}
+
+/**
+ * Sign up the way the website does: register (which only emails a code), then verify the code.
+ * The test server runs with NODE_ENV=test, the only mode whose register answer carries the code (devCode).
+ * Resolves to the verify answer: 201 { token, user } on success.
+ */
+async function signUp(body, headers = {}) {
+  const reg = await api('POST', '/auth/register', { body, headers });
+  if (reg.status !== 202) return reg;
+  assert.match(String(reg.data.devCode), /^\d{6}$/, 'the test server should return the code');
+  return api('POST', '/auth/register/verify', { body: { email: body.email, code: reg.data.devCode, signupToken: reg.data.signupToken }, headers });
 }
 
 // Calendar days counted from today's date in India, as the API expects ("YYYY-MM-DD")
@@ -198,9 +212,7 @@ before(async () => {
 
   for (const key of ['a', 'b', 'c', 'd', 'f']) {
     const email = `test_${key}_${stamp}@example.com`;
-    const r = await api('POST', '/auth/register', {
-      body: { username: `test_${key}_${stamp}`, name: `Test ${key.toUpperCase()}`, email, phone: '9876543210', password: PW },
-    });
+    const r = await signUp({ username: `test_${key}_${stamp}`, name: `Test ${key.toUpperCase()}`, email, phone: '9876543210', password: PW });
     assert.equal(r.status, 201, JSON.stringify(r.data));
     users[key] = { token: r.data.token, id: r.data.user._id, email };
   }
@@ -247,6 +259,16 @@ test('cars list works with filters and pagination is capped', async () => {
   assert.ok(r.data.cars.length <= 100);
   const rates = r.data.cars.map((c) => c.dailyRate);
   assert.deepEqual(rates, [...rates].sort((x, y) => x - y));
+});
+
+test('public car list leaves out the description and gallery; the admin list keeps them for the editor', async () => {
+  const find = (r) => r.data.cars.find((c) => c._id === cars[0]._id.toString());
+  const pub = find(await api('GET', `/cars?limit=100&search=${encodeURIComponent(cars[0].name)}`));
+  assert.ok(pub && pub.name && pub.dailyRate);
+  assert.equal(pub.description, undefined);
+  assert.equal(pub.imageCredits, undefined);
+  const admin = find(await api('GET', `/cars?limit=100&search=${encodeURIComponent(cars[0].name)}`, { token: adminToken }));
+  assert.ok(admin.description, 'admins get the full car');
 });
 
 test('car list is revalidated on every load (no stale list after admin edits)', async () => {
@@ -315,6 +337,202 @@ test('register response never contains the password hash', async () => {
   assert.equal(r.data.password, undefined);
 });
 
+// ───────────────────────── Sign-up code (OTP) ─────────────────────────
+// Each test signs up from its own made-up IP (the server trusts one proxy hop), so the per-IP
+// sign-up limits never trip the rest of the suite
+const signupIp = (n) => ({ 'X-Forwarded-For': `10.30.0.${n}` });
+const signupBody = (key) => ({ username: `test_${key}_${stamp}`, name: `Test ${key.toUpperCase()}`, email: `test_${key}_${stamp}@example.com`, password: PW });
+const otherCode = (code) => String((Number(code) + 1) % 1000000).padStart(6, '0');
+// `reg` is the register answer: its signupToken is what ties the code to the browser that started it
+const verify = (reg, email, code, n) => api('POST', '/auth/register/verify', { body: { email, code, signupToken: reg.data.signupToken }, headers: signupIp(n) });
+const resend = (reg, email, n) => api('POST', '/auth/register/resend', { body: { email, signupToken: reg.data.signupToken }, headers: signupIp(n) });
+
+test('sign-up: register only emails a code; the account is created when the code is verified', async () => {
+  const body = signupBody('otp1');
+  const reg = await api('POST', '/auth/register', { body, headers: signupIp(1) });
+  assert.equal(reg.status, 202, JSON.stringify(reg.data));
+  assert.equal(reg.data.pending, true);
+  assert.equal(reg.data.email, body.email);
+  assert.match(reg.data.message, /6-digit code/);
+  assert.equal(reg.data.token, undefined);
+  assert.equal(await User.exists({ email: body.email }), null, 'no account before the code is entered');
+
+  // Only a keyed hash of the code is stored
+  const pending = await PendingSignup.findOne({ email: body.email }).lean();
+  assert.ok(pending && pending.codeHash && pending.passwordHash);
+  assert.ok(!JSON.stringify(pending).includes(reg.data.devCode));
+  const minutesLeft = (new Date(pending.expiresAt) - Date.now()) / 60000;
+  assert.ok(minutesLeft > 9 && minutesLeft <= 10, `expires in ${minutesLeft} min`);
+
+  for (const code of [undefined, '', '12345', 'abcdef']) {
+    const r = await verify(reg, body.email, code, 1);
+    assert.equal(r.status, 400, `code ${code}`);
+  }
+
+  const ok = await verify(reg, body.email, reg.data.devCode, 1);
+  assert.equal(ok.status, 201, JSON.stringify(ok.data));
+  assert.ok(ok.data.token);
+  assert.equal(ok.data.user.email, body.email);
+  assert.equal(ok.data.user.username, body.username);
+  assert.equal(ok.data.user.password, undefined);
+  assert.equal((await api('GET', '/auth/me', { token: ok.data.token })).status, 200);
+  assert.equal(await PendingSignup.exists({ email: body.email }), null, 'the pending sign-up is removed');
+
+  const again = await verify(reg, body.email, reg.data.devCode, 1);
+  assert.equal(again.status, 400, 'a code works only once');
+  assert.equal(again.data.code, 'SIGNUP_RESTART');
+});
+
+test('sign-up: a wrong code counts, and the fifth wrong one ends the sign-up', async () => {
+  const body = signupBody('otp2');
+  const reg = await api('POST', '/auth/register', { body, headers: signupIp(2) });
+  assert.equal(reg.status, 202, JSON.stringify(reg.data));
+  const wrong = otherCode(reg.data.devCode);
+  for (let i = 1; i <= 4; i++) {
+    const r = await verify(reg, body.email, wrong, 2);
+    assert.equal(r.status, 400);
+    assert.match(r.data.message, new RegExp(`${5 - i} tr(y|ies) left`));
+  }
+  const fifth = await verify(reg, body.email, wrong, 2);
+  assert.equal(fifth.status, 400);
+  assert.equal(fifth.data.code, 'SIGNUP_RESTART');
+  assert.equal(await PendingSignup.exists({ email: body.email }), null);
+  const right = await verify(reg, body.email, reg.data.devCode, 2);
+  assert.equal(right.status, 400, 'even the right code is refused once the sign-up has ended');
+  assert.equal(await User.exists({ email: body.email }), null);
+});
+
+test('sign-up: an expired code is refused', async () => {
+  const body = signupBody('otp3');
+  const reg = await api('POST', '/auth/register', { body, headers: signupIp(3) });
+  assert.equal(reg.status, 202, JSON.stringify(reg.data));
+  await PendingSignup.updateOne({ email: body.email }, { $set: { expiresAt: new Date(Date.now() - 1000) } });
+  const r = await verify(reg, body.email, reg.data.devCode, 3);
+  assert.equal(r.status, 400);
+  assert.equal(r.data.code, 'SIGNUP_RESTART');
+  assert.equal(await User.exists({ email: body.email }), null);
+});
+
+test('sign-up: a new code is sent at most once a minute, and the answer never shows whether a sign-up exists', async () => {
+  const body = signupBody('otp4');
+  const reg = await api('POST', '/auth/register', { body, headers: signupIp(4) });
+  assert.equal(reg.status, 202, JSON.stringify(reg.data));
+  const first = await PendingSignup.findOne({ email: body.email }).lean();
+
+  const tooSoon = await resend(reg, body.email, 4);
+  const unknown = await resend(reg, `test_nobody_${stamp}@example.com`, 4);
+  assert.equal(tooSoon.status, 200);
+  assert.deepEqual(unknown.data, tooSoon.data);
+  assert.equal((await PendingSignup.findOne({ email: body.email }).lean()).codeHash, first.codeHash, 'no new code within a minute');
+
+  // A minute later, after a couple of wrong guesses: a new code with a fresh attempt count
+  assert.equal((await verify(reg, body.email, otherCode(reg.data.devCode), 4)).status, 400);
+  await PendingSignup.updateOne({ email: body.email }, { $set: { lastSentAt: new Date(Date.now() - 61 * 1000) } });
+  const later = await resend(reg, body.email, 4);
+  assert.deepEqual(later.data, tooSoon.data);
+  const renewed = await PendingSignup.findOne({ email: body.email }).lean();
+  assert.notEqual(renewed.codeHash, first.codeHash);
+  assert.equal(renewed.attempts, 0);
+  const old = await verify(reg, body.email, reg.data.devCode, 4);
+  assert.equal(old.status, 400, 'the earlier code stops working');
+});
+
+test('sign-up: someone else typing the same email cannot take over the sign-up', async () => {
+  const body = signupBody('otp7');
+  const reg = await api('POST', '/auth/register', { body, headers: signupIp(7) });
+  assert.equal(reg.status, 202, JSON.stringify(reg.data));
+  assert.match(String(reg.data.signupToken), /^[a-f0-9]{48}$/);
+  const first = await PendingSignup.findOne({ email: body.email }).lean();
+  assert.ok(!JSON.stringify(first).includes(reg.data.signupToken), 'only a hash of the browser secret is stored');
+
+  // Within the minute, a stranger's form is refused and changes nothing
+  const stranger = { ...body, username: `test_otp7x_${stamp}`, password: `${PW}x` };
+  const early = await api('POST', '/auth/register', { body: stranger, headers: signupIp(8) });
+  assert.equal(early.status, 429, JSON.stringify(early.data));
+  const kept = await PendingSignup.findOne({ email: body.email }).lean();
+  assert.equal(kept.passwordHash, first.passwordHash);
+  assert.equal(kept.username, first.username);
+
+  // The same browser sending the form again keeps the code, and may fix its details
+  const fixed = await api('POST', '/auth/register', { body: { ...body, name: 'Test Fixed', signupToken: reg.data.signupToken }, headers: signupIp(7) });
+  assert.equal(fixed.status, 202, JSON.stringify(fixed.data));
+  assert.equal(fixed.data.signupToken, reg.data.signupToken);
+  assert.equal(fixed.data.devCode, undefined, 'no new code within the minute');
+  assert.equal((await PendingSignup.findOne({ email: body.email }).lean()).codeHash, first.codeHash);
+
+  // The right code without the browser secret does nothing, and a stranger cannot clear a live sign-up
+  const noSecret = await api('POST', '/auth/register/verify', { body: { email: body.email, code: reg.data.devCode }, headers: signupIp(8) });
+  assert.equal(noSecret.status, 400);
+  assert.equal((await verify({ data: { signupToken: 'f'.repeat(48) } }, body.email, reg.data.devCode, 8)).status, 400);
+  assert.equal(await User.exists({ email: body.email }), null);
+  assert.ok(await PendingSignup.exists({ email: body.email }), 'the live sign-up is kept');
+
+  // After the minute a stranger can start over (a new code to the owner's inbox), which ends the
+  // earlier sign-up instead of handing the stranger's password to the owner's code
+  await PendingSignup.updateOne({ email: body.email }, { $set: { lastSentAt: new Date(Date.now() - 61 * 1000) } });
+  const later = await api('POST', '/auth/register', { body: stranger, headers: signupIp(8) });
+  assert.equal(later.status, 202, JSON.stringify(later.data));
+  assert.notEqual(later.data.signupToken, reg.data.signupToken);
+  const old = await verify(reg, body.email, later.data.devCode, 7);
+  assert.equal(old.status, 400);
+  assert.equal(old.data.code, 'SIGNUP_RESTART');
+  assert.equal(await User.exists({ email: body.email }), null);
+});
+
+test('sign-up: an email or username that already has an account is still refused with 400', async () => {
+  const takenEmail = await api('POST', '/auth/register', { body: { ...signupBody('otp5'), email: users.a.email }, headers: signupIp(5) });
+  assert.equal(takenEmail.status, 400);
+  assert.match(takenEmail.data.message, /already exists/);
+  const takenName = await api('POST', '/auth/register', { body: { ...signupBody('otp5'), username: `TEST_A_${stamp}` }, headers: signupIp(5) });
+  assert.equal(takenName.status, 400);
+  assert.equal(await PendingSignup.exists({ email: signupBody('otp5').email }), null);
+});
+
+test('sign-up: in production with email not set up, register answers 503 and stores nothing', async () => {
+  // Called in this process, so the environment can be switched for just this call
+  const { register } = require('../controllers/authController');
+  const saved = {};
+  const keys = ['NODE_ENV', 'BREVO_API_KEY', 'EMAIL_USER', 'EMAIL_PASS', 'EMAIL_FROM'];
+  for (const k of keys) saved[k] = process.env[k];
+  const body = signupBody('otp6');
+  let status;
+  let data;
+  try {
+    process.env.NODE_ENV = 'production';
+    for (const k of keys.slice(1)) delete process.env[k];
+    const res = { status(c) { status = c; return this; }, json(d) { data = d; return this; } };
+    await register({ body }, res);
+  } finally {
+    for (const k of keys) {
+      if (saved[k] === undefined) delete process.env[k];
+      else process.env[k] = saved[k];
+    }
+  }
+  assert.equal(status, 503, JSON.stringify(data));
+  assert.match(data.message, /Sign-up is paused: email is not set up on the server/);
+  assert.equal(await PendingSignup.exists({ email: body.email }), null);
+  assert.equal(await User.exists({ email: body.email }), null);
+});
+
+// ───────────────────────── Sign-out ─────────────────────────
+test('sign-out ends that session on the server; other sessions of the same account keep working', async () => {
+  const signIn = () => api('POST', '/auth/login', { body: { email: users.d.email, password: PW }, headers: { 'X-Forwarded-For': '10.30.1.1' } });
+  const one = await signIn();
+  const two = await signIn();
+  assert.equal(one.status, 200, JSON.stringify(one.data));
+  assert.equal(two.status, 200, JSON.stringify(two.data));
+  assert.equal((await api('GET', '/auth/me', { token: one.data.token })).status, 200);
+
+  assert.equal((await api('POST', '/auth/logout')).status, 401, 'signing out needs a token');
+  const out = await api('POST', '/auth/logout', { token: one.data.token });
+  assert.equal(out.status, 200, JSON.stringify(out.data));
+  const after = await api('GET', '/auth/me', { token: one.data.token });
+  assert.equal(after.status, 401);
+  assert.match(after.data.message, /sign in again/i);
+  assert.equal((await api('GET', '/auth/me', { token: two.data.token })).status, 200);
+  assert.equal((await api('GET', '/auth/me', { token: users.d.token })).status, 200);
+});
+
 test('login rejects NoSQL injection payload', async () => {
   const r = await api('POST', '/auth/login', { body: { email: { $ne: null }, password: { $ne: null } } });
   assert.equal(r.status, 400);
@@ -332,6 +550,27 @@ test('login by email and by username both work', async () => {
   assert.equal(byUsername.status, 200);
 });
 
+test('failed sign-ins: email and username share one count, and guesses from other IPs never lock the owner out', async () => {
+  // The server trusts one proxy hop, so X-Forwarded-For stands in for the caller's IP here
+  const from = (ip, identifier, password) => api('POST', '/auth/login', { body: { email: identifier, password }, headers: { 'X-Forwarded-For': ip } });
+  const wrong = `${PW}x`;
+  const username = `test_a_${stamp}`;
+  // 10 wrong guesses from one IP, half by email and half by username, use up that IP's count for the account
+  for (let i = 0; i < 10; i++) {
+    const r = await from('10.20.0.1', i % 2 ? users.a.email : username, wrong);
+    assert.equal(r.status, 401, `guess ${i + 1}`);
+  }
+  const sameIp = await from('10.20.0.1', username, PW);
+  assert.equal(sameIp.status, 429, 'the guessing IP is refused, even with the right password');
+  // 60 more wrong guesses at the email, spread over other IPs (under 10 each)
+  for (let i = 0; i < 60; i++) {
+    const r = await from(`10.20.1.${Math.floor(i / 8) + 1}`, users.a.email, wrong);
+    assert.equal(r.status, 401, `spread guess ${i + 1}`);
+  }
+  const owner = await from('10.20.2.1', users.a.email, PW);
+  assert.equal(owner.status, 200, JSON.stringify(owner.data));
+});
+
 test('forged / unsigned JWT is rejected', async () => {
   const header = Buffer.from(JSON.stringify({ alg: 'none', typ: 'JWT' })).toString('base64url');
   const payload = Buffer.from(JSON.stringify({ id: users.a.id })).toString('base64url');
@@ -344,6 +583,29 @@ test('user cannot escalate to admin via profile update', async () => {
   const me = await api('GET', '/auth/me', { token: users.a.token });
   assert.equal(me.data.role, 'user');
   assert.equal(me.data.loyaltyPoints, 0);
+});
+
+test('profile update refuses impossible driver details but still lets them be cleared', async () => {
+  const put = (body) => api('PUT', '/auth/profile', { token: users.a.token, body });
+  const under18 = `${Number(isoDay(0).slice(0, 4)) - 17}-01-01`;
+  const over100 = `${Number(isoDay(0).slice(0, 4)) - 101}-01-01`;
+  const bad = [
+    { dateOfBirth: '3000-01-01' }, { dateOfBirth: '2001-02-30' }, { dateOfBirth: under18 }, { dateOfBirth: over100 },
+    { dateOfBirth: 'yesterday' }, { drivingExperience: -5 }, { drivingExperience: 1e308 }, { drivingExperience: 2.5 },
+    { drivingExperience: 81 }, { drivingExperience: 'lots' }, { phone: 'not a phone <b>' }, { emergencyPhone: '12345' },
+  ];
+  for (const body of bad) {
+    const r = await put(body);
+    assert.equal(r.status, 400, `${JSON.stringify(body)}: ${JSON.stringify(r.data)}`);
+  }
+  const ok = await put({ dateOfBirth: '1995-06-15', drivingExperience: '7', phone: '98765 43210', emergencyPhone: '+91 91234 56789' });
+  assert.equal(ok.status, 200, JSON.stringify(ok.data));
+  assert.equal(ok.data.drivingExperience, 7);
+  assert.equal(ok.data.dateOfBirth.slice(0, 10), '1995-06-15');
+  const cleared = await put({ dateOfBirth: '', drivingExperience: '', phone: '', emergencyPhone: '' });
+  assert.equal(cleared.status, 200, JSON.stringify(cleared.data));
+  assert.equal(cleared.data.dateOfBirth ?? null, null);
+  assert.equal(cleared.data.phone, '');
 });
 
 test('regular user is blocked from admin endpoints', async () => {
@@ -655,6 +917,24 @@ test('simultaneous bookings on different cars cannot go past the unpaid-booking 
   const statuses = results.map((r) => r.status).sort();
   assert.deepEqual(statuses, [201, 201, 201, 429], JSON.stringify(results.map((r) => r.data)));
   await cancelAll(results.filter((r) => r.status === 201).map((r) => r.data._id));
+});
+
+test('pay-at-pickup bookings are capped at 30 unpaid days per account in total', async () => {
+  const tooLong = await book('d', cars[2], 132, 163); // 31 days
+  assert.equal(tooLong.status, 400, JSON.stringify(tooLong.data));
+  assert.equal(tooLong.data.code, 'UNPAID_DAYS_LIMIT');
+  const first = await book('d', cars[2], 132, 152); // 20 days
+  assert.equal(first.status, 201, JSON.stringify(first.data));
+  const over = await book('d', cars[3], 132, 143); // 11 more: 31 in total
+  assert.equal(over.status, 400, JSON.stringify(over.data));
+  assert.equal(over.data.code, 'UNPAID_DAYS_LIMIT');
+  assert.match(over.data.message, /20 unpaid days/);
+  const fits = await book('d', cars[3], 132, 142); // 10 more: exactly 30
+  assert.equal(fits.status, 201, JSON.stringify(fits.data));
+  await cancelAll([first.data._id, fits.data._id]);
+  const afterCancel = await book('d', cars[3], 132, 152);
+  assert.equal(afterCancel.status, 201, 'cancelled bookings no longer count');
+  await cancelAll([afterCancel.data._id]);
 });
 
 test('loyalty points are spent at booking and refunded on cancel', async () => {
@@ -1041,7 +1321,7 @@ test('forgot-password answers 200 with the same message for known and unknown em
 
 test('password reset: invalid and expired tokens are refused; a valid one works once and signs out old sessions', async () => {
   const email = `test_g_${stamp}@example.com`;
-  const reg = await api('POST', '/auth/register', { body: { username: `test_g_${stamp}`, name: 'Test G', email, password: PW } });
+  const reg = await signUp({ username: `test_g_${stamp}`, name: 'Test G', email, password: PW });
   assert.equal(reg.status, 201, JSON.stringify(reg.data));
   users.g = { token: reg.data.token, id: reg.data.user._id, email };
   const setReset = (token, expires) => User.updateOne(

@@ -4,7 +4,8 @@ const { getCars, getCarById, createCar, updateCar, deleteCar, changeCarStatus, s
 const { protect, optionalProtect } = require('../middleware/authMiddleware');
 const { admin } = require('../middleware/adminMiddleware');
 
-router.get('/', getCars);
+// Signed-in admins get the full car shape (the admin editor fills its form from this list)
+router.get('/', optionalProtect, getCars);
 router.get('/:id', getCarById);
 router.post('/', protect, admin, createCar);
 router.put('/:id', protect, admin, updateCar);

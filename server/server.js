@@ -88,11 +88,35 @@ app.use(sanitizeInput);
 
 // Every API route
 app.use('/api', limiter(15, 1000, 'Too many requests, please slow down.'));
-app.use(['/api/auth/login', '/api/auth/register', '/api/auth/password'], limiter(15, 20, 'Too many attempts. Please try again in 15 minutes.'));
-// Failed sign-ins per account: 10 from any one IP, and 50 in total across all IPs. The per-IP
-// bucket stops one attacker quickly without letting a stranger lock the real owner out; the wider
-// cap still slows a guess spread across many machines.
-const loginAccount = (req) => String(req.body?.email ?? '').trim().toLowerCase().slice(0, 254);
+// Only the exact paths: app.use also matches sub-paths, and /register/verify and /register/resend
+// have their own limit below
+const authLimiter = limiter(15, 20, 'Too many attempts. Please try again in 15 minutes.');
+app.use(['/api/auth/login', '/api/auth/register', '/api/auth/password'], (req, res, next) => (req.path === '/' ? authLimiter(req, res, next) : next()));
+// New accounts per IP: each account can hold unpaid bookings, so making many of them quickly is refused
+app.post('/api/auth/register', limiter(60, 10, 'Too many new accounts from this network. Please try again in an hour.'));
+// Sign-up code checks and new-code requests share one count per IP. Each pending sign-up also allows
+// only 5 wrong codes and one email a minute (authController.js).
+app.post(['/api/auth/register/verify', '/api/auth/register/resend'], limiter(15, 20, 'Too many code attempts. Please try again in 15 minutes.'));
+// Failed sign-ins per account: 10 from any one IP, and 100 in total across all IPs. The per-IP
+// bucket stops one attacker quickly without letting a stranger on another IP lock the real owner
+// out; the much wider cap still slows a guess spread across many machines.
+// Both count the account itself, not the text typed, so its email and username share one count.
+const User = require('./models/User');
+const loginIdentifier = (req) => String(req.body?.email ?? '').trim().toLowerCase().slice(0, 254);
+const resolveLoginAccount = async (req, res, next) => {
+  const identifier = loginIdentifier(req);
+  req.loginAccount = `id:${identifier}`; // unknown accounts are still limited, by what was typed
+  if (identifier) {
+    try {
+      const user = await User.findOne({ $or: [{ email: identifier }, { username: identifier }] }).select('_id').lean();
+      if (user) req.loginAccount = `user:${user._id}`;
+    } catch {
+      // The login itself reports the database problem; the typed text is a fine key meanwhile
+    }
+  }
+  next();
+};
+const loginAccount = (req) => req.loginAccount;
 const failedLoginLimiter = (max, keyGenerator) => rateLimit({
   windowMs: 15 * 60 * 1000,
   max,
@@ -103,8 +127,9 @@ const failedLoginLimiter = (max, keyGenerator) => rateLimit({
   message: { message: 'Too many failed sign-ins for this account. Please try again in 15 minutes.' },
 });
 app.post('/api/auth/login',
+  resolveLoginAccount,
   failedLoginLimiter(10, (req) => `login:${req.ip}:${loginAccount(req)}`),
-  failedLoginLimiter(50, (req) => `login-any:${loginAccount(req)}`));
+  failedLoginLimiter(100, (req) => `login-any:${loginAccount(req)}`));
 // Reset emails and reset-token guesses
 app.post(['/api/auth/forgot-password', '/api/auth/reset-password/:token'], limiter(15, 8, 'Too many password reset attempts. Please try again in 15 minutes.'));
 // Discount-code guessing: checking a code and booking with one share the same count,
@@ -158,6 +183,7 @@ app.use((err, req, res, next) => {
 const { createTransporter } = require('./utils/emailService');
 const { razorpayStatus } = require('./utils/razorpay');
 const { sweepPendingAlerts } = require('./utils/carAlertService');
+const { expireUnpaidNoShows } = require('./utils/bookingLifecycle');
 
 const PORT = process.env.PORT || 5000;
 
@@ -185,12 +211,20 @@ const start = async () => {
     console.log(razorpayStatus());
   });
 
-  // Hourly: email customers waiting for a car whose maintenance window has ended by itself
-  const ALERT_SWEEP_MS = 60 * 60 * 1000;
-  const alertSweep = setInterval(() => {
+  // Hourly, and once shortly after startup (a free Render instance sleeps when idle, which resets
+  // the timer, so it may never reach a full hour awake):
+  //  - email customers waiting for a car whose maintenance window has ended by itself
+  //  - cancel pay-at-pickup bookings nobody paid for or collected, so their cars are free again
+  // The startup run waits a few seconds so it does not compete with the request that woke the
+  // server, and is skipped in tests so they control their own data.
+  const SWEEP_MS = 60 * 60 * 1000;
+  const STARTUP_SWEEP_DELAY_MS = 5000;
+  const sweep = () => {
+    expireUnpaidNoShows().catch((err) => console.error('Unpaid booking sweep failed:', err.message));
     sweepPendingAlerts().catch((err) => console.error('Alert sweep failed:', err.message));
-  }, ALERT_SWEEP_MS);
-  alertSweep.unref();
+  };
+  setInterval(sweep, SWEEP_MS).unref();
+  if (process.env.NODE_ENV !== 'test') setTimeout(sweep, STARTUP_SWEEP_DELAY_MS).unref();
 
   // Graceful shutdown on deploys/restarts: stop taking new requests, let in-flight ones finish,
   // then close the database connection. Forced exit after 10 s so a stuck request can't block it.

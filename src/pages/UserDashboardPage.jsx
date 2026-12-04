@@ -362,7 +362,7 @@ export default function UserDashboardPage() {
           <span className="field-label">Reason (optional)</span>
           <textarea value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} rows={3} maxLength={300} className="field resize-none" />
         </label>
-        {cancelError && <p key={cancelError} role="alert" className={`mt-4 rounded-xl bg-danger/10 px-4 py-3 text-sm text-danger dark:text-[#F28B82] ${ERROR_IN}`}>{cancelError}</p>}
+        {cancelError && <p key={cancelError} role="alert" className={`mt-4 rounded-xl bg-danger/10 px-4 py-3 text-sm text-danger ${ERROR_IN}`}>{cancelError}</p>}
         <div className="mt-6 flex gap-3">
           <Button variant="secondary" onClick={() => setCancelModal(null)} disabled={cancelling} className="flex-1">Keep booking</Button>
           <Button variant="danger" onClick={handleCancel} loading={cancelling} className="flex-1">Cancel booking</Button>

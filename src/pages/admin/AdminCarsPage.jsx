@@ -8,6 +8,7 @@ import Modal from '../../components/ui/Modal';
 import Button from '../../components/ui/Button';
 import ConfirmDialog from '../../components/admin/ConfirmDialog';
 import LoadError from '../../components/admin/LoadError';
+import TableScroll from '../../components/admin/TableScroll';
 import { sizedImage, handleImageError } from '../../utils/image';
 import { TableSkeleton } from '../../components/ui/Skeletons';
 import { EASE, listItem } from '../../theme/motion';
@@ -33,9 +34,10 @@ const CURRENT_YEAR = new Date().getFullYear();
 const MAX_UPLOAD_MB = 5;
 const UPLOAD_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif'];
 const UPLOAD_EXT = /\.(jpe?g|png|webp|avif|gif)$/i;
-const inputClass = 'w-full bg-raised border border-line rounded-xl px-3.5 py-2.5 text-ink text-sm focus:ring-2 focus:ring-ink/30 outline-none placeholder:text-muted/70 transition-[color,background-color,border-color,opacity,box-shadow,transform]';
+const inputClass = 'w-full bg-raised border border-muted/75 rounded-xl px-3.5 py-2.5 text-ink text-sm focus:border-ink focus:ring-1 focus:ring-ink outline-none placeholder:text-muted transition-[color,background-color,border-color,opacity,box-shadow,transform]';
 const labelClass = 'text-xs font-bold text-muted uppercase tracking-wider mb-1 block';
-const errorInputClass = 'border-danger focus:ring-danger/30';
+// inputClass now turns the border ink on focus; `!` keeps an invalid field red while it is being corrected
+const errorInputClass = 'border-danger focus:!border-danger focus:!ring-danger';
 
 // Number fields stay strings while editing, so clearing a field never turns into 0
 const EMPTY_CAR = { name: '', company: '', type: 'Sedan', yearModel: String(CURRENT_YEAR), dailyRate: '', status: 'Available', maintenanceFrom: '', maintenanceTo: '', fuelType: 'Petrol', transmission: 'Manual', seats: '5', luggage: 'Medium', mileage: '', description: '', images: { main: '', img1: '', img2: '', img3: '' } };
@@ -276,7 +278,7 @@ export default function AdminCarsPage() {
           onChange={e => setSearch(e.target.value)}
           aria-label="Search cars"
           placeholder="Search by car model or manufacturer..."
-          className="w-full bg-raised border border-line rounded-chip pl-10 pr-4 py-3 text-ink text-sm outline-none focus:ring-2 focus:ring-ink/30 "
+          className="w-full bg-raised border border-muted/75 rounded-chip pl-10 pr-4 py-3 text-ink text-sm outline-none focus:border-ink focus:ring-1 focus:ring-ink "
         />
       </div>
 
@@ -286,7 +288,7 @@ export default function AdminCarsPage() {
         <LoadError message={error} onRetry={() => { setLoading(true); fetchCars(); }} />
       ) : (
         <m.div {...viewIn} className="bg-surface border border-line rounded-chip overflow-hidden shadow-sm">
-          <div className="overflow-x-auto">
+          <TableScroll>
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-muted text-xs uppercase font-bold tracking-wider border-b border-line">
@@ -302,11 +304,12 @@ export default function AdminCarsPage() {
                 <AnimatePresence initial={false} custom={deletedId} onExitComplete={() => setExitsDone(n => n + 1)}>
                 {filtered.map(car => (
                   <m.tr key={car._id} layout="position" layoutDependency={rowsKey} {...listItem} exit={rowExit(car._id)} transition={ROW_TRANSITION} className="hover:bg-ink/5 transition-colors">
-                    <td className="p-4">
+                    {/* A floor width keeps long names inside their own column when the table scrolls on a phone */}
+                    <td className="p-4 min-w-[13rem]">
                       <div className="flex items-center gap-3">
-                        <img src={sizedImage(car.images?.main, 160)} alt="" loading="lazy" decoding="async" onError={(e) => handleImageError(e, 160)} className="w-14 h-9 object-cover rounded-lg bg-ink/5 "/>
-                        <div>
-                          <p className="text-ink font-bold">{car.name}</p>
+                        <img src={sizedImage(car.images?.main, 160)} alt="" loading="lazy" decoding="async" onError={(e) => handleImageError(e, 160)} className="w-14 h-9 shrink-0 object-cover rounded-lg bg-ink/5 "/>
+                        <div className="min-w-0">
+                          <p className="text-ink font-bold break-words">{car.name}</p>
                           <p className="text-muted text-xs">{car.company}{car.yearModel ? ` • ${car.yearModel}` : ''}</p>
                         </div>
                       </div>
@@ -362,7 +365,7 @@ export default function AdminCarsPage() {
                 )}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </m.div>
       )}
 
@@ -630,7 +633,7 @@ export default function AdminCarsPage() {
                         aria-label={`Gallery photo ${index + 1} URL`}
                         value={imgVal}
                         onChange={(e) => setImg(slot, e.target.value)}
-                        className="w-full bg-raised border border-line rounded-lg px-2.5 py-1.5 text-ink text-xs outline-none focus:ring-1 focus:ring-ink/30"
+                        className="w-full bg-raised border border-muted/75 rounded-lg px-2.5 py-1.5 text-ink text-xs outline-none focus:border-ink focus:ring-1 focus:ring-ink"
                         placeholder="Or enter URL"
                       />
                     </div>

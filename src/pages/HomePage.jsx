@@ -29,6 +29,10 @@ const addDays = (ymd, days) => {
 const HERO_WIDTHS = [800, 1200, 1600];
 const HERO_SIZES = '(min-width: 1024px) 55vw, 100vw';
 const heroSrc = (url) => sizedImage(url, 1400, 75);
+// The header photo shown until the cars load. index.html preloads it with this same srcset and
+// HERO_SIZES; keep the two in step.
+const HEADER_PHOTO = '/images/luxury_hypercars_header.webp';
+const HEADER_SRCSET = '/images/luxury_hypercars_header-640.webp 640w, /images/luxury_hypercars_header-1024.webp 1024w, /images/luxury_hypercars_header.webp 1376w';
 
 // Downloads and decodes a hero photo once; resolves when it is ready to paint (or failed, in which
 // case the <img> shows its fallback)
@@ -143,8 +147,9 @@ export default function HomePage() {
 
   // One motion at a time, in order: the old headline lifts out, the new paint sweeps in from the
   // chosen chip, and the new headline rises as the sweep lands (the photo follows the same beat).
-  // If the hero has scrolled mostly out of view, it scrolls back first; a chip tapped while the
-  // hero is on screen (always, on a phone) repaints in place instead of yanking the page.
+  // On desktop, if the hero has scrolled mostly out of view, it scrolls back first. On phones and
+  // tablets the chips sit below the search card, so the headline is usually off screen by the time
+  // one is tapped: those always repaint in place instead of yanking the page to the top.
   const choose = (type, e) => {
     if (type === selected) return;
     const rect = e?.currentTarget?.getBoundingClientRect();
@@ -156,7 +161,12 @@ export default function HomePage() {
       setWipe({ type, x, key });
     };
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const desktop = window.matchMedia('(min-width: 1024px)').matches;
     const heroTop = heroRef.current?.getBoundingClientRect().top ?? 0;
+    if (!desktop) {
+      paintIn();
+      return;
+    }
     if (heroTop > -160 || reduce) {
       if (heroTop <= -160) window.scrollTo({ top: 0, behavior: 'auto' });
       paintIn();
@@ -265,9 +275,9 @@ export default function HomePage() {
           </m.div>
 
           {/* Paint picker: the paint book. Choosing a chip widens it and repaints the page from it.
-              Phones and tablets: straight under the headline, standing on a rule, so the signature
-              choice is in the first screen. Desktop: standing on the hero's bottom edge. */}
-          <div className="order-2 mt-1 border-b border-on-paint/40 lg:absolute lg:inset-x-8 lg:bottom-0 lg:mt-0 lg:border-0">
+              It stands on the hero's bottom edge, below the photo and the search card: in the flow
+              (cancelling the bottom padding) on phones and tablets, pinned to the edge on desktop. */}
+          <div className="order-4 mt-8 -mb-10 lg:absolute lg:inset-x-8 lg:bottom-0 lg:mt-0 lg:mb-0">
             {/* While the cars load, all eight paints stand in, so no chip arrives late with the data */}
             <PaintPicker
               groups={book.length ? book : PAINT_ORDER.map((type) => ({ type, list: [] }))}
@@ -369,8 +379,8 @@ export default function HomePage() {
                     initial="hidden"
                     animate="shown"
                     exit="gone"
-                    src={heroPhoto?.url ? heroSrc(heroPhoto.url) : '/images/luxury_hypercars_header.webp'}
-                    srcSet={heroPhoto?.url ? imageSrcSet(heroPhoto.url, HERO_WIDTHS) : undefined}
+                    src={heroPhoto?.url ? heroSrc(heroPhoto.url) : HEADER_PHOTO}
+                    srcSet={heroPhoto?.url ? imageSrcSet(heroPhoto.url, HERO_WIDTHS) : HEADER_SRCSET}
                     sizes={HERO_SIZES}
                     alt={heroPhoto?.alt || 'Driveaway hypercars'}
                     fetchpriority="high"
@@ -435,7 +445,7 @@ export default function HomePage() {
           </div>
         ) : (
           <Reveal wrap cellClassName="h-full" className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
-            {(group?.list || []).slice(0, 6).map((car, i) => <CarCard key={car._id} car={car} index={i} />)}
+            {(group?.list || []).slice(0, 6).map((car, i) => <CarCard key={car._id} car={car} priority={false} />)}
           </Reveal>
         )}
       </section>

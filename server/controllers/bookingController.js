@@ -5,7 +5,6 @@ const Car = require('../models/Car');
 const User = require('../models/User');
 const generateInvoiceNumber = require('../utils/generateInvoiceNumber');
 const { sendBookingConfirmationEmail, sendBookingStatusUpdateEmail } = require('../utils/emailService');
-const { buildInvoicePdf, invoiceFilename } = require('../utils/invoicePdf');
 const { escapeRegex, isValidEmail } = require('../middleware/securityMiddleware');
 const { parseDay, todayStart, addDays, billingDays, MAX_LEAD_DAYS, MAX_DURATION_DAYS } = require('../utils/dates');
 const { checkDriverDetails } = require('../utils/driverDetails');
@@ -20,8 +19,18 @@ const { razorpayEnabled } = require('../utils/razorpay');
 
 const BOOKING_STATUSES = ['Pending', 'Confirmed', 'Completed', 'Cancelled'];
 const MAX_UNPAID_BOOKINGS = 3;
+// Pay-at-pickup bookings hold cars without any money paid, so one account may hold at most this
+// many days of them in total (a 3-month trip on 3 cars would otherwise block them for nothing)
+const MAX_UNPAID_CASH_DAYS = 30;
 // Online bookings are stored as 'Online' until Razorpay pays them; older ones read 'Online test'
 const ONLINE_RE = /^Online(?: test)?(?: \((?:UPI|CARD|NETBANKING|WALLET)\))?$/i;
+
+/** Years of driving as a whole number from 0 to 80; anything else (including blank) is left out. */
+const experienceYears = (v) => {
+  if (v === undefined || v === null || (typeof v === 'string' && !v.trim())) return undefined;
+  const n = Number(v);
+  return Number.isInteger(n) && n >= 0 && n <= 80 ? n : undefined;
+};
 
 const str = (v, max = 300) => (typeof v === 'string' ? v.slice(0, max) : undefined);
 
@@ -128,6 +137,21 @@ exports.createBooking = async (req, res) => {
 
     // Calculate cost (always server-side — never trust a client-sent price)
     const totalDays = billingDays(pickup, ret);
+    if (method === 'Cash') {
+      const [held] = await Booking.aggregate([
+        { $match: { ...unpaidFilter, user: new mongoose.Types.ObjectId(req.user.id), paymentMethod: 'Cash' } },
+        { $group: { _id: null, days: { $sum: '$totalDays' } } },
+      ]);
+      const heldDays = held ? held.days : 0;
+      if (heldDays + totalDays > MAX_UNPAID_CASH_DAYS) {
+        const already = heldDays ? ` You already have ${heldDays} unpaid day${heldDays === 1 ? '' : 's'} booked.` : '';
+        const next = razorpayEnabled() ? 'Pay online to book a longer trip.' : 'Pay for or cancel a booking, or choose a shorter trip.';
+        return res.status(400).json({
+          code: 'UNPAID_DAYS_LIMIT',
+          message: `Pay at pickup covers at most ${MAX_UNPAID_CASH_DAYS} days of bookings in total.${already} ${next}`,
+        });
+      }
+    }
     const subtotal = totalDays * car.dailyRate;
     let discount = null;
     let discountAmount = 0;
@@ -224,7 +248,7 @@ exports.createBooking = async (req, res) => {
         licenseNumber: driver.values.licenseNumber,
         dateOfBirth: driver.values.dateOfBirth,
         address: driver.values.address,
-        drivingExperience: Number.isFinite(Number(drivingExperience)) ? Number(drivingExperience) : undefined,
+        drivingExperience: experienceYears(drivingExperience),
         idProofType: driver.values.idProofType,
         idProofNumber: driver.values.idProofNumber,
         emergencyContact: driver.values.emergencyContact,
@@ -302,6 +326,8 @@ exports.getInvoicePdf = async (req, res) => {
     if (booking.user?._id?.toString() !== req.user.id && req.user.role !== 'admin') {
       return res.status(403).json({ message: 'Not authorized to view this invoice' });
     }
+    // Loaded on first use, not at startup: jsPDF is slow to load and most wake-ups never need it
+    const { buildInvoicePdf, invoiceFilename } = require('../utils/invoicePdf');
     const pdf = buildInvoicePdf(booking, booking.car);
     res.set({
       'Content-Type': 'application/pdf',
