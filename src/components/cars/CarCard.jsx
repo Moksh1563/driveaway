@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useId, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Bell, Star } from 'lucide-react';
 import { handleImageError } from '../../utils/image';
@@ -37,7 +37,10 @@ function availability(car) {
 // The footer label, drawn twice: in ink at rest, and again in the on-paint colour inside the paint
 const footerRow = 'flex items-center justify-between px-5 py-3.5 text-sm font-semibold';
 
-export default function CarCard({ car, index = 0 }) {
+// Only a grid's first card is likely to be the page's largest paint, so only it loads at once and
+// at high priority; the rest wait until they near the screen. Pages where the cards sit below
+// another large photo (the home hero) pass priority={false}.
+export default function CarCard({ car, index = 0, priority = index === 0 }) {
   const { _id, name, company, type, dailyRate, fuelType, transmission, seats, averageRating, totalReviews, images } = car;
   const paint = paintFor(type);
   const busy = availability(car);
@@ -46,6 +49,10 @@ export default function CarCard({ car, index = 0 }) {
   const photoRef = useRef(null);
   const action = busy ? busy.action : 'View and book';
   const ActionIcon = busy?.notify ? Bell : ArrowUpRight;
+  // The link's name stays short (an aria-label); the maker and specs are read as its description
+  const idBase = useId();
+  const companyId = `${idBase}-company`;
+  const specsId = `${idBase}-specs`;
 
   // A plain left click (or Enter) opens the car with this photo gliding into the car page's hero,
   // and hands the car over so that page can show it at once. Modifier clicks, middle clicks and
@@ -64,7 +71,8 @@ export default function CarCard({ car, index = 0 }) {
       onFocus={preloadCarPage}
       style={paintStyle(type)}
       className="group relative block h-full rounded-chip"
-      aria-label={`${name}, ${type}, ${rupees(dailyRate)} per day${busy ? `, ${busy.spoken}` : ''}`}
+      aria-label={`${name}, ${type}, ${rupees(dailyRate)} per day${busy ? `, ${busy.spoken}` : ''}. ${action}`}
+      aria-describedby={`${companyId} ${specsId}`}
     >
       {/* The link stays put (it is the pointer's target); this surface lifts on hover and gives on press */}
       <div className="relative flex h-full flex-col overflow-hidden rounded-chip border border-line bg-raised transition-[transform,box-shadow,border-color] duration-200 ease-out group-hover:-translate-y-1 group-hover:border-ink/25 group-hover:shadow-lift group-hover:duration-300 group-focus-visible:shadow-lift group-active:scale-[0.98] group-active:duration-100">
@@ -76,7 +84,10 @@ export default function CarCard({ car, index = 0 }) {
               alt=""
               width="640"
               height="400"
-              loading={index < 3 ? 'eager' : 'lazy'}
+              loading={priority ? 'eager' : 'lazy'}
+              // React 18 only passes this through in lowercase (camelCase warns until React 19)
+              // eslint-disable-next-line react/no-unknown-property
+              fetchpriority={priority ? 'high' : undefined}
               decoding="async"
               onError={(e) => handleImageError(e, 640)}
               className={`h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04] ${lit ? '' : 'unlit'}`}
@@ -104,14 +115,14 @@ export default function CarCard({ car, index = 0 }) {
           {/* Name gets the full width (long makes like LAMBORGHINI never collide with the price) */}
           <h3 className="font-wide font-black uppercase leading-[1.05] tracking-tight text-[17px] [overflow-wrap:anywhere]">{name}</h3>
           <div className="mt-2 flex items-baseline justify-between gap-4">
-            <p className="code-label text-[11px] text-muted">{company}</p>
+            <p id={companyId} className="code-label text-[11px] text-muted">{company}</p>
             <p className="flex-shrink-0 text-right">
               <span className="font-wide font-black text-lg leading-none">{rupees(dailyRate)}</span>
               <span className="ml-1 text-xs text-muted">/day</span>
             </p>
           </div>
 
-          <dl className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-muted">
+          <dl id={specsId} className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-muted">
             <div><dt className="sr-only">Seats</dt><dd>{seats} seats</dd></div>
             <div><dt className="sr-only">Fuel</dt><dd>{fuelType}</dd></div>
             <div><dt className="sr-only">Gearbox</dt><dd>{transmission}</dd></div>

@@ -8,7 +8,11 @@ const absoluteShareImages = () => ({
   name: 'absolute-share-images',
   transformIndexHtml: (html) => {
     const site = (process.env.VITE_SITE_URL || '').replace(/\/+$/, '')
-    return site ? html.replaceAll('content="/images/', `content="${site}/images/`) : html
+    if (!site) return html
+    // og:url must be absolute, so it is only added when the site's address is known
+    return html
+      .replaceAll('content="/images/', `content="${site}/images/`)
+      .replace('<meta property="og:type"', `<meta property="og:url" content="${site}/" />\n    <meta property="og:type"`)
   },
 })
 

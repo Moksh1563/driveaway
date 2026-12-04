@@ -41,6 +41,8 @@ export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [discountOpen, setDiscountOpen] = useState(false);
   const menuRef = useRef(null);
+  const menuButtonRef = useRef(null);
+  const mobileToggleRef = useRef(null);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -53,12 +55,39 @@ export default function Navbar() {
   useEffect(() => { setMobileOpen(false); setMenuOpen(false); }, [location.pathname]);
   useEffect(() => {
     if (!menuOpen) return;
-    const onDown = (e) => { if (menuRef.current && !menuRef.current.contains(e.target)) setMenuOpen(false); };
-    const onKey = (e) => { if (e.key === 'Escape') setMenuOpen(false); };
+    const box = menuRef.current;
+    const onDown = (e) => { if (box && !box.contains(e.target)) setMenuOpen(false); };
+    // Escape closes the account panel and hands focus back to its button
+    const onKey = (e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || discountOpen) return;
+      setMenuOpen(false);
+      menuButtonRef.current?.focus();
+    };
+    // Tabbing out of the panel closes it, so it never floats over the page unattended. A null
+    // relatedTarget (a click on plain text inside the panel) is not leaving it.
+    const onFocusOut = (e) => { if (e.relatedTarget && box && !box.contains(e.relatedTarget)) setMenuOpen(false); };
     document.addEventListener('mousedown', onDown);
     document.addEventListener('keydown', onKey);
-    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
-  }, [menuOpen]);
+    box?.addEventListener('focusout', onFocusOut);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+      box?.removeEventListener('focusout', onFocusOut);
+    };
+  }, [menuOpen, discountOpen]);
+
+  // Escape closes the mobile menu and returns focus to its toggle. The Offers dialog can open over
+  // the menu; its own Escape (already handled by its focus trap) must not close the menu as well.
+  useEffect(() => {
+    if (!mobileOpen) return undefined;
+    const onKey = (e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || discountOpen) return;
+      setMobileOpen(false);
+      mobileToggleRef.current?.focus();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [mobileOpen, discountOpen]);
 
   const handleLogout = () => {
     logout();
@@ -118,11 +147,13 @@ export default function Navbar() {
 
             {user ? (
               <div className="relative" ref={menuRef}>
+                {/* A plain disclosure (button plus panel of links), not an ARIA menu */}
                 <button
+                  ref={menuButtonRef}
                   type="button"
                   onClick={() => setMenuOpen((o) => !o)}
-                  aria-haspopup="menu"
                   aria-expanded={menuOpen}
+                  aria-controls="account-menu"
                   className={`inline-flex items-center gap-2 h-10 pl-1.5 pr-3 rounded-full border border-line hover:border-ink ${pressable}`}
                 >
                   <span className="lacquer w-7 h-7 rounded-full grid place-items-center text-xs font-black">
@@ -134,7 +165,7 @@ export default function Navbar() {
                 <AnimatePresence>
                   {menuOpen && (
                     <m.div
-                      role="menu"
+                      id="account-menu"
                       {...menuMotion}
                       style={{ transformOrigin: 'top right' }}
                       className="absolute right-0 mt-2 w-60 rounded-2xl border border-line bg-surface shadow-lift p-1.5"
@@ -144,14 +175,14 @@ export default function Navbar() {
                         <p className="text-xs text-muted truncate">{user.email}</p>
                       </div>
                       {user.role === 'admin' && (
-                        <Link role="menuitem" to="/admin" className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold hover:bg-ink/5">
+                        <Link to="/admin" className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold hover:bg-ink/5">
                           <Shield className="w-4 h-4" /> Admin panel
                         </Link>
                       )}
-                      <Link role="menuitem" to="/dashboard" className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm hover:bg-ink/5">
+                      <Link to="/dashboard" className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm hover:bg-ink/5">
                         <LayoutDashboard className="w-4 h-4" /> My garage
                       </Link>
-                      <button role="menuitem" type="button" onClick={handleLogout} className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm text-danger hover:bg-danger/10 text-left">
+                      <button type="button" onClick={handleLogout} className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm text-danger hover:bg-danger/10 text-left">
                         <LogOut className="w-4 h-4" /> Log out
                       </button>
                     </m.div>
@@ -169,10 +200,12 @@ export default function Navbar() {
           <div className="flex md:hidden items-center gap-2">
             <ThemeToggle />
             <button
+              ref={mobileToggleRef}
               type="button"
               onClick={() => setMobileOpen((o) => !o)}
               aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
               aria-expanded={mobileOpen}
+              aria-controls={mobileOpen ? 'mobile-menu' : undefined}
               className={`w-10 h-10 grid place-items-center rounded-full border border-line ${iconPressable}`}
             >
               <IconSwap swapKey={mobileOpen ? 'close' : 'open'}>
@@ -185,6 +218,7 @@ export default function Navbar() {
         <AnimatePresence>
           {mobileOpen && (
             <m.div
+              id="mobile-menu"
               variants={mobilePanel}
               initial="hidden"
               animate="shown"

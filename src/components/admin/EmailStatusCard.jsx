@@ -36,7 +36,7 @@ export default function EmailStatusCard() {
 
   const last = status?.lastSend;
   const state = !status ? null : status.error ? 'unknown' : !status.mode ? 'off' : last?.ok === false ? 'failing' : 'on';
-  const dot = { on: 'bg-[#1E8E4E]', failing: 'bg-danger', off: 'bg-muted', unknown: 'bg-muted' }[state] || 'bg-muted';
+  const dot = { on: 'bg-ok', failing: 'bg-danger', off: 'bg-muted', unknown: 'bg-muted' }[state] || 'bg-muted';
 
   return (
     <section className="flex flex-wrap items-center justify-between gap-4 rounded-chip border border-line bg-surface p-5" aria-label="Email">

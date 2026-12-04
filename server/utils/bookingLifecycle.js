@@ -147,6 +147,27 @@ const cancelBooking = async (filter, { reason, cancelledBy } = {}) => {
   return booking;
 };
 
+/**
+ * Cancel pay-at-pickup no-shows: bookings still Pending and unpaid after their pickup day has passed.
+ * Nobody came to pay, so the car is released for others, and points and discount uses go back
+ * the same way as any other cancellation. The server runs this at startup and every hour.
+ * @returns {Promise<number>} how many bookings were cancelled
+ */
+const expireUnpaidNoShows = async () => {
+  const unpaidPastPickup = { status: 'Pending', paymentCompleted: false, pickupDate: { $lt: todayStart() } };
+  const stale = await Booking.find(unpaidPastPickup).select('_id').limit(500).lean();
+  let cancelled = 0;
+  for (const { _id } of stale) {
+    // The filter is checked again inside cancelBooking, so a booking paid in the meantime is left alone
+    const done = await cancelBooking({ _id, ...unpaidPastPickup }, {
+      reason: 'Not paid or picked up by the pickup date',
+      cancelledBy: 'System',
+    }).catch((err) => console.error(`Expiring unpaid booking ${_id} failed:`, err.message));
+    if (done) cancelled += 1;
+  }
+  return cancelled;
+};
+
 /** Pending -> Confirmed. */
 const confirmBooking = (bookingId) =>
   Booking.findOneAndUpdate({ _id: bookingId, status: 'Pending' }, { $set: { status: 'Confirmed' } }, { new: true });
@@ -204,6 +225,7 @@ module.exports = {
   refundBooking,
   recordPayment,
   cancelBooking,
+  expireUnpaidNoShows,
   confirmBooking,
   completeBooking,
 };

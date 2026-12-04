@@ -87,6 +87,7 @@ const AdminRoute = ({ children }) => {
 export default function App() {
   const location = useLocation();
   const isAdminRoute = location.pathname.startsWith('/admin');
+  const MainWrapper = isAdminRoute ? 'div' : 'main';
 
   // A layout effect runs before the pages' own (passive) usePageTitle effects, so theirs win
   useLayoutEffect(() => {
@@ -114,8 +115,10 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col bg-ground text-ink dark:bg-ground ">
+      {/* AdminLayout renders its own <main id="main-content"> beside its sidebar, so on admin routes
+          the skip link passes the sidebar and the wrapper below is a plain div */}
       <a
-        href="#main"
+        href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:bg-ink focus:text-ground focus:px-4 focus:py-2 focus:rounded-lg focus:font-bold"
       >
         Skip to content
@@ -124,7 +127,7 @@ export default function App() {
       <ScrollToTop />
       <ServerWakeBanner />
       {!isAdminRoute && <Navbar />}
-      <main id="main" ref={mainRef} className="flex-grow">
+      <MainWrapper id={isAdminRoute ? undefined : 'main-content'} ref={mainRef} className="flex-grow">
         <Suspense fallback={<PageLoader />}>
           <Routes>
             <Route path="/" element={<HomePage />} />
@@ -154,7 +157,7 @@ export default function App() {
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </Suspense>
-      </main>
+      </MainWrapper>
       {!isAdminRoute && <Footer />}
     </div>
   );

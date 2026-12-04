@@ -64,7 +64,11 @@ export default function useFieldErrors(prefix = 'err') {
     if (!el) return;
     // A field folded inside a closed <details> cannot take focus until it is opened
     for (let d = el.closest('details'); d; d = d.parentElement?.closest('details')) d.open = true;
-    el.focus();
+    // Plain focus() scrolls the field only just into view, which leaves it under the fixed header;
+    // centring it keeps the label above and the error below on screen
+    el.focus({ preventScroll: true });
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView?.({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
   }, [focusRequest]);
 
   return { errors, field, errorId, clear, check, setErrors };

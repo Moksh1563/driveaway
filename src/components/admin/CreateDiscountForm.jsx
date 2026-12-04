@@ -21,7 +21,7 @@ const EMPTY_FORM = {
   customMessage: '',
 };
 
-const inputClass = 'w-full bg-raised border border-line rounded-xl px-4 py-2.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ink/30 placeholder:text-muted/70';
+const inputClass = 'w-full bg-raised border border-muted/75 rounded-xl px-4 py-2.5 text-sm text-ink focus:outline-none focus:border-ink focus:ring-1 focus:ring-ink placeholder:text-muted';
 const labelClass = 'block text-xs font-bold text-muted mb-1.5 uppercase tracking-wider';
 
 function validate(form) {

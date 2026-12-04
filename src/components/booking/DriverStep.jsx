@@ -54,7 +54,7 @@ export default function DriverStep({ form, set, errors, field, errorId, accountE
           <span>
             More details (optional)
             {optionalError ? (
-              <span className={`ml-2 text-sm font-semibold text-danger dark:text-[#F28B82] ${ERROR_IN}`}>Check the marked fields</span>
+              <span className={`ml-2 text-sm font-semibold text-danger ${ERROR_IN}`}>Check the marked fields</span>
             ) : prefilled > 0 && (
               <span className="ml-2 text-sm font-normal text-muted">{prefilled} filled in from your profile</span>
             )}

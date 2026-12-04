@@ -149,6 +149,11 @@ const revalidate = (res) => {
   res.vary('Authorization');
 };
 
+// Fields the public list never shows (they are on GET /api/cars/:id): photo credits, the gallery
+// photos and the description are most of the payload. Admins get everything, because the admin
+// editor fills its form from this list and saving blanks would wipe the stored values.
+const LIST_HIDDEN = '-imageCredits -description -__v -images.img1 -images.img2 -images.img3 -images.img4';
+
 // @desc   Get all cars with filters/pagination
 // @route  GET /api/cars
 exports.getCars = async (req, res) => {
@@ -206,7 +211,7 @@ exports.getCars = async (req, res) => {
 
     const skip = (page - 1) * limit;
     const [cars, totalCars] = await Promise.all([
-      Car.find(query).sort({ ...sortObj, _id: 1 }).skip(skip).limit(limit).lean(),
+      Car.find(query).select(req.user?.role === 'admin' ? '-__v' : LIST_HIDDEN).sort({ ...sortObj, _id: 1 }).skip(skip).limit(limit).lean(),
       Car.countDocuments(query),
     ]);
 

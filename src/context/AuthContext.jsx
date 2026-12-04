@@ -7,6 +7,8 @@ const TOKEN_KEY = 'driveaway_token';
 const USER_KEY = 'driveaway_user';
 // When /auth/me cannot reach the server (cold start, network drop), try again after these waits
 const RETRY_DELAYS = [5000, 10000, 20000, 30000, 60000];
+// Signing out never waits for the server; this only stops a sleeping server's request hanging around
+const LOGOUT_TIMEOUT_MS = 15000;
 
 // Only what the navbar and route guards need stays on the device: never licence, ID, address, DOB or phone
 const minimalUser = (u) => (u && u._id ? { _id: u._id, name: u.name || '', email: u.email || '', role: u.role || 'user' } : null);
@@ -50,7 +52,7 @@ export const AuthProvider = ({ children }) => {
     retryTimer.current = null;
   }, []);
 
-  // Never rejects. Only a 401 ends the session (the axios interceptor clears storage and fires
+  // Never rejects. Only a 401 ends the session (the API client in src/api/http.js clears storage and fires
   // driveaway:auth-expired); timeouts, network errors and 5xx keep it.
   const fetchMe = useCallback(async () => {
     const sentToken = localStorage.getItem(TOKEN_KEY);
@@ -120,6 +122,31 @@ export const AuthProvider = ({ children }) => {
     return () => window.removeEventListener('driveaway:auth-expired', onExpired);
   }, [stopRetrying]);
 
+  // Another tab signed out or signed in as someone else: follow it, so this tab never keeps
+  // showing one account while its requests go out with another token (or none).
+  // The 'storage' event only fires in the other tabs, never in the one that made the change.
+  useEffect(() => {
+    const onStorage = (e) => {
+      // A null key means localStorage.clear()
+      if (e.key !== TOKEN_KEY && e.key !== null) return;
+      const stored = localStorage.getItem(TOKEN_KEY);
+      if (stored === token) return;
+      stopRetrying();
+      if (!stored) {
+        setToken(null);
+        setUser(null);
+        setLoading(false);
+        return;
+      }
+      // Show the other tab's saved identity straight away (never the previous user's), then confirm it
+      setUser(readStoredUser());
+      setToken(stored);
+      fetchMe();
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [token, fetchMe, stopRetrying]);
+
   const login = useCallback((newToken, userData) => {
     stopRetrying();
     localStorage.setItem(TOKEN_KEY, newToken);
@@ -131,6 +158,20 @@ export const AuthProvider = ({ children }) => {
 
   const logout = useCallback(() => {
     stopRetrying();
+    // Ask the server to end this token too, so a copy of it stops working. Fire-and-forget: the token
+    // is passed by hand because storage is cleared straight after, and a server that is asleep or
+    // unreachable never holds up or breaks signing out here.
+    const sentToken = localStorage.getItem(TOKEN_KEY);
+    if (sentToken) {
+      try {
+        Promise.resolve(api.post('/auth/logout', undefined, {
+          headers: { Authorization: `Bearer ${sentToken}` },
+          timeout: LOGOUT_TIMEOUT_MS,
+        })).catch(() => {});
+      } catch {
+        // Signing out here must still happen
+      }
+    }
     clearStoredAuth();
     setToken(null);
     setUser(null);

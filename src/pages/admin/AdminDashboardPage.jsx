@@ -4,6 +4,7 @@ import { IndianRupee, Car, Calendar, Users, TrendingUp, Clock } from 'lucide-rea
 import api from '../../api/axios';
 import StatCard from '../../components/admin/StatCard';
 import LoadError from '../../components/admin/LoadError';
+import TableScroll from '../../components/admin/TableScroll';
 import Badge from '../../components/ui/Badge';
 import { sizedImage, handleImageError } from '../../utils/image';
 import { AdminDashboardSkeleton } from '../../components/ui/Skeletons';
@@ -102,8 +103,9 @@ export default function AdminDashboardPage() {
 
       {stats && (
         <m.div {...viewIn} className="space-y-6">
-          {/* Main Stats */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* Main Stats: one per row on phones, since a rupee total in the wide display face is too
+              long for a half-width tile there */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <StatCard title="Collected Revenue" value={num(s.totalRevenue)} format={rupees} icon={IndianRupee} subtitle="Payments received, cancelled bookings excluded" />
             <StatCard title="Total Bookings" value={num(s.totalBookings)} icon={Calendar} subtitle={`${num(s.pendingBookings)} pending · ${num(s.completedBookings)} completed`} />
             <StatCard title="Total Cars" value={num(s.totalCars)} icon={Car} subtitle={`${num(s.availableCars)} available now`} />
@@ -133,7 +135,7 @@ export default function AdminDashboardPage() {
             </div>
 
             {/* Top Cars */}
-            <div className="bg-surface border border-line rounded-chip p-6 shadow-sm">
+            <div className="bg-surface border border-line rounded-chip p-4 sm:p-6 shadow-sm">
               <h2 className="text-ink font-extrabold text-base mb-4 flex items-center gap-2">
                 <Car className="w-4 h-4 text-ink" aria-hidden="true" /> Top Performing Vehicles
               </h2>
@@ -141,14 +143,22 @@ export default function AdminDashboardPage() {
                 {list(s.topCars).length === 0 && <p className="text-muted text-sm">No bookings yet.</p>}
                 {list(s.topCars).map((car, i) => (
                   <div key={car._id || i} className="flex items-center gap-3 p-2 rounded-xl hover:bg-ink/5 transition-colors">
-                    <span className="text-ink text-xs font-black w-4">#{i + 1}</span>
-                    <img src={sizedImage(car.images?.main, 160)} alt="" loading="lazy" decoding="async" onError={(e) => handleImageError(e, 160)} className="w-12 h-8 object-cover rounded-lg bg-ink/5 " />
+                    <span className="text-ink text-xs font-black w-4 shrink-0">#{i + 1}</span>
+                    <img src={sizedImage(car.images?.main, 160)} alt="" loading="lazy" decoding="async" onError={(e) => handleImageError(e, 160)} className="w-12 h-8 shrink-0 object-cover rounded-lg bg-ink/5 " />
                     <div className="flex-1 min-w-0">
                       <p className="text-ink text-xs font-bold truncate">{car.name}</p>
-                      <p className="text-muted text-[11px] font-medium">{car.type} • {rupees(car.dailyRate)}/d</p>
+                      <p className="text-muted text-[11px] font-medium truncate">{car.type} • {rupees(car.dailyRate)}/d</p>
                     </div>
-                    <span className="text-muted text-xs font-semibold">{num(car.bookingCount)} trips</span>
-                    {car.status && <Badge status={car.status} showDot={false} className="text-[11px]" />}
+                    {/* Trips and status stack in a column that never shrinks, so the leftover width goes to
+                        the car name; on phones the status badge is dropped to leave the name room to read */}
+                    <div className="flex shrink-0 flex-col items-end gap-1">
+                      <span className="text-muted text-xs font-semibold whitespace-nowrap">{num(car.bookingCount)} trips</span>
+                      {car.status && (
+                        <span className="hidden sm:inline-flex">
+                          <Badge status={car.status} showDot={false} className="text-[11px]" />
+                        </span>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>
@@ -158,7 +168,7 @@ export default function AdminDashboardPage() {
           {/* Recent Bookings */}
           <div className="bg-surface border border-line rounded-chip p-6 shadow-sm">
             <h2 className="text-ink font-extrabold text-base mb-4">Recent Bookings</h2>
-            <div className="overflow-x-auto">
+            <TableScroll>
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-muted text-xs uppercase font-bold tracking-wider border-b border-line">
@@ -191,7 +201,7 @@ export default function AdminDashboardPage() {
                   )}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           </div>
         </m.div>
       )}

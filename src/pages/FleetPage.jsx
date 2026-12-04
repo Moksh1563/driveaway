@@ -191,7 +191,7 @@ export default function FleetPage() {
 
   const goToPage = (page) => {
     setParams({ page });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   };
 
   // Mobile filter sheet: a real dialog (focus moves in and stays, Escape closes, focus returns)

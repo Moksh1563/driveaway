@@ -437,14 +437,16 @@ export default function BookingPage() {
               <h1 className="display text-[clamp(2.2rem,5vw,4rem)]">Book the {car.name}</h1>
               <p className="mt-3 code-label text-[13px]">{car.company} · Paint {paint.no} {paint.name} · {rupees(car.dailyRate)} a day</p>
             </div>
+            {/* Step labels stay at full on-paint colour (4.78:1 or better on every paint); done and
+                to-do steps differ by their border (solid with a tick, dashed), never by faded text */}
             <ol className="flex items-center gap-2" aria-label="Booking steps">
               {STEPS.map((s, i) => {
                 const n = i + 1;
                 const state = step === n ? 'current' : step > n ? 'done' : 'todo';
                 return (
                   <li key={s} aria-current={state === 'current' ? 'step' : undefined}
-                    className={`relative isolate flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-[color,background-color,opacity] duration-300 ease-out ${
-                      state === 'current' ? 'text-paint' : state === 'done' ? 'bg-on-paint/20' : 'border border-on-paint/30 opacity-75'
+                    className={`relative isolate flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-[color,border-color] duration-300 ease-out ${
+                      state === 'current' ? 'text-paint' : state === 'done' ? 'border border-on-paint' : 'border border-dashed border-on-paint/50'
                     }`}>
                     {/* One on-paint marker that glides from step to step */}
                     {state === 'current' && (
@@ -670,7 +672,7 @@ export default function BookingPage() {
                 Loyalty points are added when the trip is completed: about <strong className="text-ink">{Math.floor(fare.totalAmount / 100).toLocaleString('en-IN')} points</strong> for this booking. Your invoice is ready as soon as you confirm.
               </p>
               {submitError && (
-                <div role="alert" key={submitError.message} className={`rounded-xl bg-danger/10 px-4 py-3 text-sm text-danger dark:text-[#F28B82] ${NOTE_IN}`}>
+                <div role="alert" key={submitError.message} className={`rounded-xl bg-danger/10 px-4 py-3 text-sm text-danger ${NOTE_IN}`}>
                   <p className="font-semibold">{submitError.message}</p>
                   {submitError.status === 429 && <Link to="/dashboard" className="mt-1 inline-block underline">Open My bookings</Link>}
                 </div>

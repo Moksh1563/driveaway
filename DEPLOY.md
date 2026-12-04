@@ -54,7 +54,7 @@ booking and uploaded photo**. To change the cars later, use `syncFleet` instead 
    - `MONGO_URI`: your Atlas connection string from step 1
    - `CLIENT_URL`: leave empty for now (you'll add it in step 4)
    - `PUBLIC_API_URL`: leave empty (only needed if photo or unsubscribe links ever show the wrong address; see step 4)
-   - `BREVO_API_KEY`, `EMAIL_FROM`, `EMAIL_TEAM`: for emails, see **Booking emails** below (leave empty to skip emails)
+   - `BREVO_API_KEY`, `EMAIL_FROM`, `EMAIL_TEAM`: for emails, see **Booking emails** below. Sign-up needs them: without email, new accounts are paused in production
    - `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`: optional Razorpay **test** keys (leave empty to turn online
      payment off, so customers pay at pickup). Only `rzp_test_` keys are used. The website's Content-Security-Policy in `vercel.json`
      already allows Razorpay Checkout.
@@ -80,12 +80,14 @@ delete that workflow, set Auto-Deploy back to *On commit*, or Render stops deplo
 3. Framework is detected as **Vite**; leave the build settings as they are.
 4. Under **Environment Variables** add:
    - `VITE_API_BASE_URL` = your Render URL + `/api`, e.g. `https://driveaway-api.onrender.com/api`
-   - optional: `VITE_SITE_URL` = your Vercel address (used in WhatsApp invoices the browser builds when the API can't; without it the site uses its own address)
+   - optional: `VITE_SITE_URL` = your Vercel address (used in WhatsApp invoices the browser builds when the API can't; without it the site uses its own address). Set it also to make the link-preview image in `index.html` an absolute URL, which WhatsApp and social apps need to show it.
 5. Click **Deploy**. Copy the site address, e.g. `https://driveaway.vercel.app`.
 
-`vercel.json` sends a **Content-Security-Policy** header. It only lets the site call APIs on
-`https://*.onrender.com` (`connect-src`). If your API lives anywhere else, add that address to
-`connect-src` in `vercel.json`, or the site can't reach it.
+`vercel.json` sends a **Content-Security-Policy** header. Its `connect-src` lists exactly one API
+address, `https://driveaway-api.onrender.com`, not every `onrender.com` site. If your Render URL is
+different (Render adds a suffix such as `driveaway-api-xyz.onrender.com` when the name is taken) or
+your API lives anywhere else, replace that address in `connect-src` in `vercel.json` with yours, or
+the browser blocks every API call.
 
 ---
 
@@ -113,7 +115,7 @@ with the password `npm run seed` printed, to check the admin panel.
 
 ---
 
-## 5. Booking emails (optional)
+## 5. Booking emails (needed for sign-up)
 
 Render's free plan blocks email over SMTP, so Gmail settings don't work there. The API sends through
 **Brevo's** web API instead (free: 300 emails a day, no domain needed).
@@ -133,8 +135,13 @@ Render's free plan blocks email over SMTP, so Gmail settings don't work there. T
 
 The API emails booking confirmations (with the PDF invoice), payment receipts, status changes, availability
 alerts, password reset links, promo-code broadcasts (each with a one-click unsubscribe link) and contact-form
-messages to the team. Without email, **Forgot password** can't deliver its link in production (on your own
-computer the link is also printed in the server console).
+messages to the team, and the 6-digit code that confirms a new account's email.
+
+**Sign-up needs email.** A new account is only created once its emailed code is entered (valid 10 minutes,
+5 tries, a new code at most once a minute). In production with no email set up, sign-up answers
+*"Sign-up is paused: email is not set up on the server"* and creates nothing; existing customers can still
+sign in. Without email, **Forgot password** can't deliver its link in production either. On your own computer
+the sign-up code and the reset link are also printed in the server console, so both work without email.
 
 Emails from a Gmail address sent through Brevo can land in spam at first; a sender on your own domain fixes that later.
 On your own computer you can use Gmail SMTP instead: `EMAIL_USER` + `EMAIL_PASS` (a Gmail app password) in `server/.env`.

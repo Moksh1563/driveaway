@@ -192,7 +192,7 @@ export default function AdminMessagesPage() {
               <m.div key="none" {...paneSwap} className="bg-surface border border-line rounded-chip h-full flex items-center justify-center p-12 shadow-sm min-h-[300px]">
                 <div className="text-center">
                   <Mail className="w-12 h-12 text-muted mx-auto mb-3" />
-                  <p className="text-muted font-semibold text-sm">Select a message on the left to read full details</p>
+                  <p className="text-muted font-semibold text-sm">Select a message to read full details</p>
                 </div>
               </m.div>
             )}

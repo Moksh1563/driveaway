@@ -24,6 +24,10 @@
       "value": "http://localhost:5000/api"
     },
     {
+      "key": "signupToken",
+      "value": ""
+    },
+    {
       "key": "userEmail",
       "value": "customer@example.com"
     },
@@ -288,7 +292,7 @@
                 }
               }
             },
-            "description": "Send a strong password to create a real account."
+            "description": "Send a strong password to start a real sign-up: the answer is 202 { pending, email, signupToken } and a 6-digit code is emailed (outside production it is also printed in the server console). Then send the code, with that signupToken, to \"Verify sign-up code\" (sending the form again from elsewhere within a minute answers 429). In production with email not set up, sign-up answers 503."
           },
           "event": [
             {
@@ -297,6 +301,100 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('status is 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify sign-up code (wrong code)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/register/verify",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register",
+                "verify"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"postman_demo@example.com\",\n  \"code\": \"000000\",\n  \"signupToken\": \"{{signupToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Creates the account from a pending sign-up when the code is right: 201 { token, user }, the same shape as signing in. Needs the signupToken from the register answer, so only the browser that started the sign-up can finish it. A wrong code is refused with 400 and counts; the fifth wrong code ends the sign-up (code SIGNUP_RESTART). Codes work for 10 minutes."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Resend sign-up code",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/register/resend",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register",
+                "resend"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"postman_demo@example.com\",\n  \"signupToken\": \"{{signupToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Emails a new code for a pending sign-up (needs its signupToken), at most once a minute. The answer is the same whether or not a sign-up is waiting."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
                 ]
               }
             }
@@ -2833,6 +2931,55 @@
             "auth": {
               "type": "noauth"
             }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status is 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "10. Sign out",
+      "item": [
+        {
+          "name": "Sign out",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Ends this token on the server: afterwards it gets 401 everywhere, while other sign-ins of the same account keep working. Last in the collection because it ends {{token}}; run \"Login (customer)\" again to get a new one."
           },
           "event": [
             {
