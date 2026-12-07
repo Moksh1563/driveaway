@@ -9,6 +9,7 @@ import Button from '../../components/ui/Button';
 import ConfirmDialog from '../../components/admin/ConfirmDialog';
 import LoadError from '../../components/admin/LoadError';
 import TableScroll from '../../components/admin/TableScroll';
+import CarPhotoRecognizer from '../../components/admin/CarPhotoRecognizer';
 import { sizedImage, handleImageError } from '../../utils/image';
 import { TableSkeleton } from '../../components/ui/Skeletons';
 import { EASE, listItem } from '../../theme/motion';
@@ -77,6 +78,18 @@ const toPayload = (form) => {
   // Dates replace "until further notice": the server then works availability out from them
   if (form.maintenanceFrom || form.maintenanceTo) payload.status = 'Available';
   return payload;
+};
+
+/** Recognised details (POST /cars/recognize) -> car form values; fields the answer leaves out are kept. */
+const recognizedFields = (car) => {
+  const filled = {};
+  ['name', 'company', 'type', 'fuelType', 'transmission', 'luggage', 'mileage', 'description'].forEach((k) => {
+    if (typeof car[k] === 'string' && car[k]) filled[k] = car[k];
+  });
+  if (car.yearModel) filled.yearModel = String(car.yearModel);
+  if (car.seats) filled.seats = String(car.seats);
+  if (car.dailyRate) filled.dailyRate = String(car.dailyRate);
+  return filled;
 };
 
 function validateCar(form) {
@@ -219,19 +232,13 @@ export default function AdminCarsPage() {
   };
   const setImg = (key, val) => setCurrentCar(p => ({ ...p, images: { ...p.images, [key]: val } }));
 
-  const handleFileUpload = async (slot, e) => {
-    const input = e.target;
-    const file = input.files?.[0];
-    if (!file) return;
-
+  const uploadImage = async (slot, file) => {
     if (!UPLOAD_EXT.test(file.name) || (file.type && !UPLOAD_TYPES.includes(file.type))) {
       toast.error('Please choose a JPG, PNG, WEBP, AVIF or GIF image');
-      input.value = '';
       return;
     }
     if (file.size > MAX_UPLOAD_MB * 1024 * 1024) {
       toast.error(`Image file must be under ${MAX_UPLOAD_MB}MB`);
-      input.value = '';
       return;
     }
 
@@ -249,8 +256,29 @@ export default function AdminCarsPage() {
       toast.error(err.response?.data?.message || 'Failed to upload image');
     } finally {
       setUploadingSlot(null);
-      input.value = '';
     }
+  };
+
+  const handleFileUpload = async (slot, e) => {
+    const input = e.target;
+    const file = input.files?.[0];
+    if (!file) return;
+    await uploadImage(slot, file);
+    input.value = '';
+  };
+
+  // "Fill from a photo": the photo also becomes the main photo when the car has none yet
+  const handleRecognitionPhoto = (file) => {
+    if (!currentCar.images?.main) uploadImage('main', file);
+  };
+  const handleRecognized = ({ car }) => {
+    const filled = recognizedFields(car);
+    setCurrentCar((p) => ({ ...p, ...filled }));
+    setErrors((p) => {
+      const next = { ...p };
+      Object.keys(filled).forEach((k) => { delete next[k]; });
+      return next;
+    });
   };
 
   const fieldProps = (key) => ({
@@ -372,6 +400,9 @@ export default function AdminCarsPage() {
       {/* Add/Edit Modal */}
       <Modal isOpen={modal === 'add' || modal === 'edit'} onClose={closeModal} title={modal === 'add' ? 'Add New Vehicle' : 'Edit Vehicle Details'} size="lg">
         <form onSubmit={handleSave} noValidate>
+          {modal === 'add' && (
+            <CarPhotoRecognizer onPhotoChosen={handleRecognitionPhoto} onRecognized={handleRecognized} disabled={saving} />
+          )}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {[['name', 'Car Name (e.g. BMW 3 Series)'], ['company', 'Manufacturer (e.g. BMW)']].map(([key, label]) => (
               <div key={key}>

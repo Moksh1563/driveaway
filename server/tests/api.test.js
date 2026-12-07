@@ -177,6 +177,9 @@ before(async () => {
       EMAIL_USER: '', EMAIL_PASS: '', BREVO_API_KEY: '', EMAIL_FROM: '',
       // The suite pays through the simulated test checkout, never a real gateway
       RAZORPAY_KEY_ID: '', RAZORPAY_KEY_SECRET: '',
+      // Google sign-in is on with a made-up client id; car recognition is off (no real API calls)
+      GOOGLE_CLIENT_ID: 'driveaway-test.apps.googleusercontent.com',
+      GEMINI_API_KEY: '',
       NODE_ENV: 'test',
     },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -307,6 +310,38 @@ test('invalid car id returns 400', async () => {
 test('non-admin cannot create cars', async () => {
   const r = await api('POST', '/cars', { token: users.a.token, body: { name: 'X', company: 'Y', type: 'SUV', dailyRate: 1 } });
   assert.equal(r.status, 403);
+});
+
+/** Sends one image to the car recognition endpoint as multipart form data. */
+async function recognize(token) {
+  const form = new FormData();
+  form.append('image', new Blob([Buffer.from('fake-jpeg-bytes')], { type: 'image/jpeg' }), 'car.jpg');
+  const res = await fetch(`${BASE}/cars/recognize`, { method: 'POST', headers: token ? { Authorization: `Bearer ${token}` } : {}, body: form });
+  return { status: res.status, data: await res.json().catch(() => null) };
+}
+
+test('car recognition is admin only, and says when it is not set up', async () => {
+  assert.equal((await recognize()).status, 401);
+  assert.equal((await recognize(users.a.token)).status, 403);
+  const r = await recognize(adminToken);
+  assert.equal(r.status, 503);
+  assert.match(r.data.message, /not set up/);
+});
+
+test('Google sign-in: config gives the client id, and bad or missing tokens are refused', async () => {
+  const config = await api('GET', '/auth/google/config');
+  assert.equal(config.status, 200);
+  assert.deepEqual(config.data, { enabled: true, clientId: 'driveaway-test.apps.googleusercontent.com' });
+
+  assert.equal((await api('POST', '/auth/google', { body: {} })).status, 400);
+  assert.equal((await api('POST', '/auth/google', { body: { credential: { $ne: null } } })).status, 400);
+  const garbage = await api('POST', '/auth/google', { body: { credential: 'not-a-google-token' } });
+  assert.equal(garbage.status, 401);
+  assert.equal(garbage.data.token, undefined);
+  // Well-formed but not signed by Google for this site
+  const forged = await api('POST', '/auth/google', { body: { credential: 'eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiIxIn0.c2ln' } });
+  assert.equal(forged.status, 401);
+  assert.equal(forged.data.token, undefined);
 });
 
 test('admin car edits: Rented and zero/negative/missing daily rates are rejected', async () => {

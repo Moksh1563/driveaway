@@ -6,7 +6,8 @@ import LoginPage from '../pages/LoginPage';
 import api from '../api/axios';
 
 // No real server: the axios instance and the auth context are replaced with test doubles
-vi.mock('../api/axios', () => ({ default: { post: vi.fn() } }));
+// Google sign-in reports itself off, so only the password form shows
+vi.mock('../api/axios', () => ({ default: { post: vi.fn(), get: vi.fn(async () => ({ data: { enabled: false } })) } }));
 const login = vi.fn();
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ login, user: null }) }));
 

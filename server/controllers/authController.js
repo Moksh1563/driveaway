@@ -45,6 +45,10 @@ const generateToken = (id) => {
   });
 };
 
+// Shared with Sign in with Google (googleAuthController.js)
+exports.generateToken = generateToken;
+exports.BCRYPT_COST = BCRYPT_COST;
+
 const waitUntil = (time) => new Promise((resolve) => setTimeout(resolve, Math.max(0, time - Date.now())));
 
 // Profile driver details. Each may be left blank (cleared); a value that is given must be a real one,

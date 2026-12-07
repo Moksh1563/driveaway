@@ -1,8 +1,11 @@
 const express = require('express');
 const router = express.Router();
 const { register, verifyRegistration, resendRegistrationCode, login, logout, getMe, updateProfile, changePassword, forgotPassword, resetPassword } = require('../controllers/authController');
+const { googleConfig, googleLogin } = require('../controllers/googleAuthController');
 const { protect } = require('../middleware/authMiddleware');
 
+router.get('/google/config', googleConfig);
+router.post('/google', googleLogin);
 router.post('/register', register);
 router.post('/register/verify', verifyRegistration);
 router.post('/register/resend', resendRegistrationCode);
