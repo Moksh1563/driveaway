@@ -27,9 +27,9 @@ services:
       - key: MONGO_URI
         sync: false            # your MongoDB Atlas connection string
       - key: CLIENT_URL
-        sync: false            # your Vercel site, e.g. https://driveaway.vercel.app (CORS and links in emails)
+        sync: false            # your exact Vercel site, e.g. https://driveaway-mauve.vercel.app (the only site CORS allows; links in emails)
       - key: VERCEL_PROJECT_PREFIX
-        value: driveaway       # https://driveaway.vercel.app is allowed by CORS
+        value: driveaway       # only used with VERCEL_PREVIEW_SUFFIX to match preview deployments
       - key: PUBLIC_API_URL
         sync: false            # optional: this API's URL, e.g. https://driveaway-api.onrender.com (photo and unsubscribe links; defaults to Render's RENDER_EXTERNAL_URL)
       # Booking emails. Render's free plan blocks SMTP, so email goes through Brevo's API (free: 300/day).

@@ -82,13 +82,14 @@ delete that workflow, set Auto-Deploy back to *On commit*, or Render stops deplo
 ## 3. Website: Vercel
 
 1. Go to <https://vercel.com/new> and sign up with GitHub.
-2. Import the `driveaway` repository. Keep the project name **driveaway**: until `CLIENT_URL` is set, the API
-   only accepts the website at `https://driveaway.vercel.app` (plus localhost).
+2. Import the `driveaway` repository. The API accepts the website only once its exact address is in
+   `CLIENT_URL` (step 4). Vercel adds a suffix when a name is taken (this project got
+   `driveaway-mauve.vercel.app`; `driveaway.vercel.app` belongs to someone else), so never assume the address.
 3. Framework is detected as **Vite**; leave the build settings as they are.
 4. Under **Environment Variables** add:
    - `VITE_API_BASE_URL` = your Render URL + `/api`, e.g. `https://driveaway-api.onrender.com/api`
    - optional: `VITE_SITE_URL` = your Vercel address (used in WhatsApp invoices the browser builds when the API can't; without it the site uses its own address). Set it also to make the link-preview image in `index.html` an absolute URL, which WhatsApp and social apps need to show it.
-5. Click **Deploy**. Copy the site address, e.g. `https://driveaway.vercel.app`.
+5. Click **Deploy**. Copy the site address, e.g. `https://driveaway-mauve.vercel.app`.
 
 `vercel.json` sends a **Content-Security-Policy** header. Its `connect-src` lists exactly one API
 address, `https://driveaway-api.onrender.com`, not every `onrender.com` site. If your Render URL is
@@ -104,11 +105,11 @@ In Render: your service → **Environment** → set `CLIENT_URL` to your Vercel 
 Render redeploys automatically.
 
 `CLIENT_URL` does two jobs:
-- **CORS**: browsers may call the API only from exactly these addresses, `https://<VERCEL_PROJECT_PREFIX>.vercel.app`
-  (default `driveaway`) and localhost. Several sites can be listed, separated by commas.
+- **CORS**: browsers may call the API only from exactly these addresses and localhost. Several sites can be
+  listed, separated by commas. No other `vercel.app` address is trusted.
 - **Links**: password reset links, the links in booking, alert and offer emails, and the site links in
   WhatsApp invoices point to the first `CLIENT_URL`. Without it they fall back to
-  `https://<VERCEL_PROJECT_PREFIX>.vercel.app` and the API logs a warning at startup.
+  `http://localhost:5173` and the API logs a warning at startup.
 
 Two optional settings:
 - `PUBLIC_API_URL` = your Render URL (e.g. `https://driveaway-api.onrender.com`). Uploaded photos and
