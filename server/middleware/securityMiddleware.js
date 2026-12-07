@@ -47,7 +47,8 @@ const isValidEmail = (email) =>
 
 /* ───────────────── Allowed website origins (CORS + links in emails) ─────────────────
  *  - CLIENT_URL: the website, or a comma-separated list of them. Matched exactly.
- *  - https://<VERCEL_PROJECT_PREFIX>.vercel.app (default prefix: driveaway). Matched exactly.
+ *    No *.vercel.app address is guessed from the project name: Vercel hands a taken name to someone
+ *    else (https://driveaway.vercel.app is a stranger's site), so only exact entries are trusted.
  *  - Vercel preview deployments only when VERCEL_PREVIEW_SUFFIX is set (e.g. "-myteam.vercel.app"),
  *    matching ^https://<prefix>-[a-z0-9-]+<suffix>$ exactly. Opt-in, because anyone can name a
  *    Vercel project to imitate a hostname pattern; exact CLIENT_URL entries are the safe choice.
@@ -73,12 +74,8 @@ const clientUrls = () =>
     .filter(Boolean)
     .map(toOrigin);
 
-// Ordered: CLIENT_URL first, then the likeliest website for this environment
-const allowedOrigins = () => {
-  const vercelSite = /^[a-z0-9-]+$/.test(vercelPrefix()) ? [`https://${vercelPrefix()}.vercel.app`] : [];
-  const rest = process.env.NODE_ENV === 'production' ? [...vercelSite, ...LOCAL_ORIGINS] : [...LOCAL_ORIGINS, ...vercelSite];
-  return [...new Set([...clientUrls(), ...rest])];
-};
+// Ordered: CLIENT_URL first (links in emails use the first one), then local development
+const allowedOrigins = () => [...new Set([...clientUrls(), ...LOCAL_ORIGINS])];
 
 let warnedSuffix = false;
 const previewPattern = () => {
