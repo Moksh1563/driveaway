@@ -91,7 +91,7 @@ app.use('/api', limiter(15, 1000, 'Too many requests, please slow down.'));
 // Only the exact paths: app.use also matches sub-paths, and /register/verify and /register/resend
 // have their own limit below
 const authLimiter = limiter(15, 20, 'Too many attempts. Please try again in 15 minutes.');
-app.use(['/api/auth/login', '/api/auth/register', '/api/auth/password'], (req, res, next) => (req.path === '/' ? authLimiter(req, res, next) : next()));
+app.use(['/api/auth/login', '/api/auth/register', '/api/auth/password', '/api/auth/google'], (req, res, next) => (req.path === '/' ? authLimiter(req, res, next) : next()));
 // New accounts per IP: each account can hold unpaid bookings, so making many of them quickly is refused
 app.post('/api/auth/register', limiter(60, 10, 'Too many new accounts from this network. Please try again in an hour.'));
 // Sign-up code checks and new-code requests share one count per IP. Each pending sign-up also allows

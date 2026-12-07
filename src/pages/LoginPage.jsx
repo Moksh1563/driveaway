@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import Button from '../components/ui/Button';
 import AuthShell from '../components/layout/AuthShell';
 import PasswordEye from '../components/account/PasswordEye';
+import GoogleSignInButton from '../components/account/GoogleSignInButton';
 import { ERROR_IN, useShake } from '../components/account/formFeedback';
 
 export default function LoginPage() {
@@ -20,15 +21,20 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [formRef, shake] = useShake();
 
+  // Password and Google sign-ins both end here
+  const finishSignIn = (data, greeting = 'Welcome back') => {
+    login(data.token, data.user);
+    toast.success(`${greeting}, ${data.user.name}`);
+    navigate(redirectTo || (data.user.role === 'admin' ? '/admin' : '/dashboard'), { replace: true });
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
     setError('');
     try {
       const { data } = await api.post('/auth/login', form);
-      login(data.token, data.user);
-      toast.success(`Welcome back, ${data.user.name}`);
-      navigate(redirectTo || (data.user.role === 'admin' ? '/admin' : '/dashboard'), { replace: true });
+      finishSignIn(data);
     } catch (err) {
       setError(err.response?.data?.message || 'Could not sign in. Check your details and try again.');
       shake();
@@ -51,6 +57,7 @@ export default function LoginPage() {
           </Link>
         </p>
       )}
+      <GoogleSignInButton onSignedIn={(data) => finishSignIn(data, data.created ? 'Welcome to Driveaway' : 'Welcome back')} />
       <form ref={formRef} onSubmit={handleSubmit} className="space-y-5" noValidate>
         <label className="block">
           <span className="field-label">Email or username</span>

@@ -6,6 +6,7 @@ import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import Button from '../components/ui/Button';
 import AuthShell, { PasswordChecklist } from '../components/layout/AuthShell';
+import GoogleSignInButton from '../components/account/GoogleSignInButton';
 import PasswordEye from '../components/account/PasswordEye';
 import { ERROR_IN, useShake } from '../components/account/formFeedback';
 import { isEmail, isIndianMobile, passwordOk } from '../hooks/useFieldErrors';
@@ -220,6 +221,14 @@ export default function RegisterPage() {
 
   return (
     <AuthShell paint="Hypercar" title="Get the keys." lead="Create an account once, then book any car in the fleet in about two minutes.">
+      <GoogleSignInButton
+        mode="signup"
+        onSignedIn={(data) => {
+          login(data.token, data.user);
+          toast.success(`${data.created ? 'Welcome to Driveaway' : 'Welcome back'}, ${data.user.name}`);
+          navigate(redirectTo || (data.user.role === 'admin' ? '/admin' : '/dashboard'), { replace: true });
+        }}
+      />
       <form ref={formRef} onSubmit={handleSubmit} className="space-y-4" noValidate>
         <div className="grid gap-4 sm:grid-cols-2">
           {field('name', 'Full name', 'text', 'name', 'Your name')}

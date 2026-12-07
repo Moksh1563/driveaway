@@ -42,5 +42,11 @@ services:
         sync: false            # Razorpay Dashboard (Test Mode) -> Account & Settings -> API Keys
       - key: RAZORPAY_KEY_SECRET
         sync: false            # the key secret shown with it; set it here, never in the repository
+      # Sign in with Google (optional; empty = the Google button is hidden)
+      - key: GOOGLE_CLIENT_ID
+        sync: false            # Google Cloud Console -> Credentials -> OAuth client ID (Web); add the Vercel site under Authorized JavaScript origins
+      # Car recognition from a photo in the admin car editor (optional; empty = off). Free Gemini tier.
+      - key: GEMINI_API_KEY
+        sync: false            # free key from https://aistudio.google.com -> Get API key; set it here, never in the repository
       - key: EMAIL_TEAM
         sync: false            # optional: where contact-form messages go (defaults to EMAIL_FROM)

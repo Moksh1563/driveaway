@@ -8,6 +8,9 @@ const userSchema = new mongoose.Schema({
   password:          { type: String, required: true },
   role:              { type: String, enum: ['user', 'admin'], default: 'user' },
   avatar:            { type: String, default: '' },
+  // Google account id ("sub") for Sign in with Google. Accounts made with Google get a random
+  // password nobody knows; they can set one later through "Forgot password".
+  googleId:          { type: String, unique: true, sparse: true, select: false },
   // Driver info
   licenseNumber:     { type: String, default: '' },
   dateOfBirth:       { type: Date },
