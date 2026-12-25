@@ -137,7 +137,7 @@ describe('http client: errors', () => {
 
   it('gives network failures a friendly message and no status', async () => {
     fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
-    const err = await api.get('/cars').catch((e) => e);
+    const err = await api.post('/bookings', {}).catch((e) => e);
     expect(err.code).toBe('ERR_NETWORK');
     expect(err.response.status).toBeUndefined();
     expect(err.response.data.message).toBe('Cannot reach the server. Check your connection and try again.');
@@ -171,6 +171,58 @@ describe('http client: errors', () => {
     expect(err.code).toBe('ECONNABORTED');
     expect(err.message).toBe('timeout of 3000ms exceeded');
     expect(err.response.data.message).toMatch(/Cannot reach the server/);
+  });
+
+  it('retries a refused GET until the sleeping server wakes', async () => {
+    vi.useFakeTimers();
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    const pending = api.get('/cars');
+    await vi.advanceTimersByTimeAsync(10000);
+    expect((await pending).data).toEqual({ ok: true });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('gives up on a refused GET when the timeout runs out', async () => {
+    vi.useFakeTimers();
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+    const pending = api.get('/cars').catch((e) => e);
+    await vi.advanceTimersByTimeAsync(65000);
+    expect((await pending).code).toBe('ECONNABORTED');
+    const calls = fetchMock.mock.calls.length;
+    expect(calls).toBeLessThan(12);
+    await vi.advanceTimersByTimeAsync(65000);
+    expect(fetchMock).toHaveBeenCalledTimes(calls);
+  });
+
+  it('stops retrying as soon as the caller cancels', async () => {
+    vi.useFakeTimers();
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+    const controller = new AbortController();
+    const pending = api.get('/cars', { signal: controller.signal }).catch((e) => e);
+    await vi.advanceTimersByTimeAsync(100);
+    controller.abort();
+    expect((await pending).code).toBe('ERR_CANCELED');
+    await vi.advanceTimersByTimeAsync(65000);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('never resends a write, which the server may already have handled', async () => {
+    vi.useFakeTimers();
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+    const err = await api.post('/bookings', { car: 'c1' }).catch((e) => e);
+    await vi.advanceTimersByTimeAsync(65000);
+    expect(err.code).toBe('ERR_NETWORK');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('fails a GET at once when the device is offline', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+    const err = await api.get('/cars').catch((e) => e);
+    vi.restoreAllMocks();
+    expect(err.code).toBe('ERR_NETWORK');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('uses the 65 second default timeout', async () => {

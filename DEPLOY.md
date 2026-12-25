@@ -161,6 +161,8 @@ On your own computer you can use Gmail SMTP instead: `EMAIL_USER` + `EMAIL_PASS`
 - **First load can take ~50 seconds.** Render's free plan sleeps after 15 minutes without visitors and wakes on
   the next request. The website pings `/api/health` on start and shows a "waking up the server" banner if
   the API is slow to answer; the site waits up to 65 seconds for each answer.
+  While asleep, Render may also refuse the first requests outright (a 429 page that the browser console reports
+  as a CORS error), so the site keeps retrying page loads during those 65 seconds.
 - **Photos uploaded in the admin panel are stored in MongoDB**, so they survive Render restarts and deploys.
   They count toward Atlas's free storage (512 MB on M0), up to 5 MB each, and stay in the database when a
   car is deleted or its photos are replaced. The 48 fleet cars use Wikimedia Commons links.
