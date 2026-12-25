@@ -11,6 +11,10 @@
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
 // The API sleeps on Render's free plan and can take about a minute to wake, so wait that long
 const DEFAULT_TIMEOUT_MS = 65000;
+// While it sleeps, Render's edge may also refuse a request at once (a 429 page without CORS headers,
+// which fetch reports as a network error). Reads are retried after these waits, the last one
+// repeating, until the request's timeout runs out.
+const RETRY_DELAYS_MS = [2000, 4000, 8000];
 const TOKEN_KEY = 'driveaway_token';
 const USER_KEY = 'driveaway_user';
 const NETWORK_MESSAGE = 'Cannot reach the server. Check your connection and try again.';
@@ -122,6 +126,31 @@ const rejectWith = (error) => {
   return Promise.reject(error);
 };
 
+/** Waits before a retry; rejects at once when the request is cancelled or times out. */
+const waitUnlessAborted = (ms, signal) => new Promise((resolve, reject) => {
+  const onAbort = () => {
+    clearTimeout(timer);
+    reject(new Error('aborted'));
+  };
+  const timer = setTimeout(() => {
+    signal.removeEventListener('abort', onAbort);
+    resolve();
+  }, ms);
+  signal.addEventListener('abort', onAbort, { once: true });
+});
+
+/** fetch, retried on network errors for GET only: a write may have reached the server already. */
+const fetchWithRetry = async (url, init) => {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await fetch(url, init);
+    } catch (err) {
+      if (init.method !== 'GET' || init.signal.aborted || navigator.onLine === false) throw err;
+      await waitUnlessAborted(RETRY_DELAYS_MS[Math.min(attempt, RETRY_DELAYS_MS.length - 1)], init.signal);
+    }
+  }
+};
+
 async function request(method, url, data, config = {}) {
   const { params, signal, responseType = 'json', timeout = DEFAULT_TIMEOUT_MS } = config;
   const headers = { Accept: 'application/json, text/plain, */*', ...config.headers };
@@ -144,7 +173,7 @@ async function request(method, url, data, config = {}) {
     : null;
 
   try {
-    const res = await fetch(fullURL, { method: method.toUpperCase(), headers, body, signal: controller.signal });
+    const res = await fetchWithRetry(fullURL, { method: method.toUpperCase(), headers, body, signal: controller.signal });
     const response = {
       data: await parseBody(res, responseType),
       status: res.status,
